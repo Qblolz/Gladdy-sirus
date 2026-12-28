@@ -16,3 +16,8 @@
 - `/gladdy` — настройки и тестовый режим.
 
 Сохранённые переменные: `GladdyXZ`.
+
+## ?????????
+
+![Gladdy ? ?????](screenshots/gladdy-arena.jpg)
+
