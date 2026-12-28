@@ -352,7 +352,7 @@ function RangeCheck:GetSpells()
                     },
                     min = {
                         type = "input",
-                        name = "Spell ID", --format("|T%s:20|t %s", select(3, GetSpellInfo(k)), select(1, GetSpellInfo(k)))
+                        name = L["Spell ID"], --format("|T%s:20|t %s", select(3, GetSpellInfo(k)), select(1, GetSpellInfo(k)))
                         order = 2,
                         width = "full",
                         pattern = "%d+",

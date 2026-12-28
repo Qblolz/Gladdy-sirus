@@ -1,4 +1,4 @@
-local ceil, str_gsub = ceil, string.gsub
+local ceil, str_gsub = math.ceil, string.gsub
 
 local CreateFrame = CreateFrame
 local GetTime = GetTime
@@ -27,8 +27,21 @@ local Trinket = Gladdy:NewModule("Trinket", 80, {
 	trinketColoredNoCd = { r = 0, g = 1, b = 0, a = 1 }, -- Green when ready
 	trinketGroup = false,
 	trinketGroupDirection = "DOWN",
-	trinketIcon = select(10, GetItemInfo(51377)),
+	trinketIcon = select(10, GetItemInfo(51377)) or "Interface\\Icons\\INV_Jewelry_TrinketPVP_02",
 })
+
+local FALLBACK_TRINKET_ICON = "Interface\\Icons\\INV_Jewelry_TrinketPVP_02"
+
+local function getTrinketIcon()
+	if Gladdy.db.trinketIcon and Gladdy.db.trinketIcon ~= "" then
+		return Gladdy.db.trinketIcon
+	end
+	local icon = select(10, GetItemInfo(51377))
+	if icon and icon ~= "" then
+		return icon
+	end
+	return FALLBACK_TRINKET_ICON
+end
 
 function Trinket:Initialize()
 	self.frames = {}
@@ -43,6 +56,8 @@ end
 function Trinket:UpdateFrameOnce()
 	if Gladdy.db.trinketEnabled then
 		self:RegisterMessage("JOINED_ARENA")
+		self:RegisterMessage("ENEMY_SPOTTED")
+		self:RegisterMessage("TRINKET_USED")
 		self:RegisterMessage("RACIAL_USED")
 	else
 		self:UnregisterAllMessages()
@@ -50,23 +65,22 @@ function Trinket:UpdateFrameOnce()
 end
 
 function Trinket:Reset()
-	--self:UnregisterEvent("ARENA_COOLDOWNS_UPDATE")
+	self:UnregisterEvent("ARENA_CROWD_CONTROL_SPELL_UPDATE")
 	self:SetScript("OnEvent", nil)
 end
 
 function Trinket:ResetUnit(unit)
 	local trinket = self.frames[unit]
 	if not trinket then return end
-
 	trinket.itemID = nil
 	trinket.timeLeft = nil
 	trinket.active = false
+	trinket.spellID = nil
 	trinket:StopCooldown()
 end
 
-function Trinket:CreateFrame(unit)
-	-- Создаем фрейм иконки с помощью утилиты
-	local trinket = Gladdy:CreateIconFrame(Gladdy.buttons[unit], "GladdyTrinketButton" .. unit, {
+local function BuildConfig()
+	return {
 		frameStrata = Gladdy.db.trinketFrameStrata,
 		frameLevel = Gladdy.db.trinketFrameLevel,
 		iconZoomed = Gladdy.db.trinketIconZoomed,
@@ -81,40 +95,35 @@ function Trinket:CreateFrame(unit)
 		hasBackdrop = true,
 		backdropTexture = "Interface\\AddOns\\Gladdy\\Images\\trinket",
 		trinketColored = Gladdy.db.trinketColored,
-		trinketColoredNoCd = Gladdy.db.trinketColoredNoCd
-	})
+		trinketColoredNoCd = Gladdy.db.trinketColoredNoCd,
+	}
+end
 
-	-- Устанавливаем размеры
+function Trinket:SetDefaultIcon(trinket)
+	if Gladdy.db.trinketColored then
+		trinket:SetIcon(nil)
+	else
+		trinket:SetIcon(getTrinketIcon())
+	end
+end
+
+function Trinket:CreateFrame(unit)
+	local trinket = Gladdy:CreateIconFrame(Gladdy.buttons[unit], "GladdyTrinketButton" .. unit, BuildConfig())
 	trinket:SetWidth(Gladdy.db.trinketSize)
 	trinket:SetHeight(Gladdy.db.trinketSize)
-
-	-- Сохраняем фрейм
+	trinket.unit = unit
 	self.frames[unit] = trinket
+	if Gladdy.buttons[unit] then
+		Gladdy.buttons[unit].trinket = trinket
+	end
 end
 
 function Trinket:UpdateFrame(unit)
 	local trinket = self.frames[unit]
 	if not trinket then return end
 
-	trinket:UpdateConfig({
-		frameStrata = Gladdy.db.trinketFrameStrata,
-		frameLevel = Gladdy.db.trinketFrameLevel,
-		iconZoomed = Gladdy.db.trinketIconZoomed,
-		cooldownAlpha = Gladdy.db.trinketCooldownAlpha,
-		fontAlpha = Gladdy.db.trinketCooldownNumberAlpha,
-		fontOption = "trinketFont",
-		fontScale = Gladdy.db.trinketFontScale,
-		borderStyle = Gladdy.db.trinketBorderStyle,
-		borderColor = Gladdy.db.trinketBorderColor,
-		fontEnabled = Gladdy.db.trinketFontEnabled,
-		disableCircle = Gladdy.db.trinketDisableCircle,
-		hasBackdrop = true,
-		backdropTexture = "Interface\\AddOns\\Gladdy\\Images\\trinket",
-		trinketColored = Gladdy.db.trinketColored,
-		trinketColoredNoCd = Gladdy.db.trinketColoredNoCd
-	})
+	trinket:UpdateConfig(BuildConfig())
 
-	-- Обновляем цвет тринкета
 	if Gladdy.db.trinketColored then
 		if trinket.active then
 			trinket:SetBackdropColor(Gladdy:SetColor(Gladdy.db.trinketColoredCd))
@@ -123,47 +132,37 @@ function Trinket:UpdateFrame(unit)
 		end
 		trinket:SetIcon(nil)
 	else
-		if Gladdy.db.trinketIcon then
-			trinket:SetIcon(Gladdy.db.trinketIcon)
-		end
+		trinket:SetBackdropColor(0, 0, 0, 0)
+		trinket:SetIcon(getTrinketIcon())
 	end
 
-	-- Обновляем размеры
 	local width, height = Gladdy.db.trinketSize * Gladdy.db.trinketWidthFactor, Gladdy.db.trinketSize
 	trinket:SetWidth(width)
 	trinket:SetHeight(height)
 
-	-- Обновляем позицию
 	if not Gladdy.db.trinketGroup or unit == "arena1" then
 		Gladdy:SetPosition(trinket, unit, "trinketXOffset", "trinketYOffset", Trinket)
 	end
 
-	-- Обновляем группировку
-	if Gladdy.db.trinketGroup then
-		if unit ~= "arena1" then
-			local previousUnit = "arena" .. str_gsub(unit, "arena", "") - 1
-			trinket:ClearAllPoints()
-			if Gladdy.db.trinketGroupDirection == "RIGHT" then
-				trinket:SetPoint("LEFT", self.frames[previousUnit], "RIGHT", 0, 0)
-			elseif Gladdy.db.trinketGroupDirection == "LEFT" then
-				trinket:SetPoint("RIGHT", self.frames[previousUnit], "LEFT", 0, 0)
-			elseif Gladdy.db.trinketGroupDirection == "UP" then
-				trinket:SetPoint("BOTTOM", self.frames[previousUnit], "TOP", 0, 0)
-			elseif Gladdy.db.trinketGroupDirection == "DOWN" then
-				trinket:SetPoint("TOP", self.frames[previousUnit], "BOTTOM", 0, 0)
-			end
+	if Gladdy.db.trinketGroup and unit ~= "arena1" then
+		local previousUnit = "arena" .. tostring((tonumber(unit:match("(%d+)$")) or 1) - 1)
+		trinket:ClearAllPoints()
+		if Gladdy.db.trinketGroupDirection == "RIGHT" then
+			trinket:SetPoint("LEFT", self.frames[previousUnit], "RIGHT", 0, 0)
+		elseif Gladdy.db.trinketGroupDirection == "LEFT" then
+			trinket:SetPoint("RIGHT", self.frames[previousUnit], "LEFT", 0, 0)
+		elseif Gladdy.db.trinketGroupDirection == "UP" then
+			trinket:SetPoint("BOTTOM", self.frames[previousUnit], "TOP", 0, 0)
+		elseif Gladdy.db.trinketGroupDirection == "DOWN" then
+			trinket:SetPoint("TOP", self.frames[previousUnit], "BOTTOM", 0, 0)
 		end
 	end
 
-	-- Создаем мувер для первой арены
 	if unit == "arena1" then
 		Gladdy:CreateMover(trinket, "trinketXOffset", "trinketYOffset", L["Trinket"],
-			{"TOPLEFT", "TOPLEFT"},
-			width, height,
-			0, 0, "trinketEnabled")
+			{"TOPLEFT", "TOPLEFT"}, width, height, 0, 0, "trinketEnabled")
 	end
 
-	-- Показываем/скрываем в зависимости от настроек
 	if Gladdy.db.trinketEnabled then
 		trinket:Show()
 	else
@@ -171,96 +170,116 @@ function Trinket:UpdateFrame(unit)
 	end
 end
 
-function Trinket:JOINED_ARENA()
-	if (not Gladdy.db.trinketEnabled) then return end
+function Trinket.OnEvent(self, event, unitToken, spellID)
+	if event ~= "ARENA_CROWD_CONTROL_SPELL_UPDATE" then return end
+	local unit = Gladdy:GetArenaUnit(unitToken, true) or unitToken
+	local trinket = Trinket.frames[unit]
+	if not trinket then return end
+	trinket.spellID = (spellID and spellID > 0) and spellID or nil
+	Trinket:UpdateFromAPI(unit)
+end
 
-	self:SetScript("OnEvent", function(self, event, ...)
-		if self[event] then
-			self[event](self, ...)
-		end
-	end)
+function Trinket:JOINED_ARENA()
+	if not Gladdy.db.trinketEnabled then return end
+	self:SetScript("OnEvent", Trinket.OnEvent)
+	self:RegisterEvent("ARENA_CROWD_CONTROL_SPELL_UPDATE")
+end
+
+function Trinket:UpdateFromAPI(unit)
+	if not (C_PvP and type(C_PvP.GetArenaCrowdControlInfo) == "function") then
+		return false
+	end
+	local ok, spellID, startTimeMs, durationMs = pcall(C_PvP.GetArenaCrowdControlInfo, unit)
+	if not ok then return false end
+	local trinket = self.frames[unit]
+	if not trinket then return true end
+	spellID = tonumber(spellID)
+	startTimeMs = tonumber(startTimeMs)
+	durationMs = tonumber(durationMs)
+	if spellID and spellID > 0 and startTimeMs and durationMs and startTimeMs > 0 and durationMs > 0 then
+		trinket.spellID = spellID
+		self:Used(unit, startTimeMs / 1000, durationMs / 1000)
+	end
+	return true
 end
 
 function Trinket:ENEMY_SPOTTED(unit)
-	if (not Gladdy.db.trinketEnabled) then return end
-
+	if not Gladdy.db.trinketEnabled then return end
 	local trinket = self.frames[unit]
 	if not trinket then return end
 	if Gladdy.db.trinketColored then
-		trinket:SetBackdropColor(Gladdy:SetColor(Gladdy.db.trinketColoredNoCd))
-		trinket:SetIcon(nil)
-	else
-		if Gladdy.db.trinketIcon then
-			trinket:SetIcon(Gladdy.db.trinketIcon)
+		if not trinket.active then
+			trinket:SetBackdropColor(Gladdy:SetColor(Gladdy.db.trinketColoredNoCd))
 		end
+	else
+		trinket:SetBackdropColor(0, 0, 0, 0)
 	end
+	self:SetDefaultIcon(trinket)
 	trinket:Show()
+	if C_PvP and type(C_PvP.RequestCrowdControlSpell) == "function" and UnitExists(unit) then
+		pcall(C_PvP.RequestCrowdControlSpell, unit)
+	end
+	self:UpdateFromAPI(unit)
 end
 
 function Trinket:TRINKET_USED(unit)
-	if (not Gladdy.db.trinketEnabled) then return end
-
-	if Gladdy.buttons[unit] then
-		-- В Wrath кулдаун тринкета PvP всегда 2 минуты
-		self:Used(unit, GetTime() * 1000, 120000)
+	if not Gladdy.db.trinketEnabled then return end
+	local trinket = self.frames[unit]
+	if not trinket then return end
+	if not self:UpdateFromAPI(unit) or not trinket.active then
+		self:Used(unit, GetTime(), 120)
 	end
 end
 
-function Trinket:RACIAL_USED(unit) -- Wrath only
-	if (not Gladdy.db.trinketEnabled) then return end
-	
+function Trinket:RACIAL_USED(unit)
+	if not Gladdy.db.trinketEnabled then return end
 	local trinket = self.frames[unit]
 	local button = Gladdy.buttons[unit]
-	if (not trinket or not button or not button.constellation) then
-		return
-	end
-
-	-- human
-	if button.constellation.id == 371796 then
-		if trinket.active and trinket.timeLeft >= 90 then
-		else
-			self:Used(unit, GetTime() * 1000, 90 * 1000)
-		end
-		--scourge
-	elseif button.constellation.id == 371804 then
-		if trinket.active and trinket.timeLeft >= 60 then
-		else
-			self:Used(unit, GetTime() * 1000, 60 * 1000)
+	if not trinket or not button or not button.constellation then return end
+	if button.constellation.id == 371796 or button.constellation.id == 371804 then
+		local shared = button.constellation.sharedCD or 90
+		if not (trinket.active and trinket.timeLeft and trinket.timeLeft >= shared) then
+			self:Used(unit, GetTime(), shared)
 		end
 	end
 end
 
 function Trinket:Used(unit, startTime, duration)
 	local trinket = self.frames[unit]
-	if (not trinket) then return end
-	
-	trinket.timeLeft = (startTime/1000.0 + duration/1000.0) - GetTime()
-	
-	-- Set up cooldown animation
-	if not Gladdy.db.trinketDisableCircle then
-		trinket.cooldown:SetCooldown(startTime/1000.0, duration/1000.0)
+	if not trinket or not startTime or not duration or duration <= 0 then return end
+	local expiresAt = startTime + duration
+	local timeLeft = expiresAt - GetTime()
+	if timeLeft <= 0 then
+		trinket.active = false
+		trinket.timeLeft = nil
+		trinket:StopCooldown()
+		return
 	end
-	
-	-- Make sure cooldown font is properly configured
+	trinket.timeLeft = timeLeft
+	if not Gladdy.db.trinketDisableCircle then
+		trinket.cooldown:SetCooldown(startTime, duration)
+		trinket.cooldown:Show()
+	else
+		trinket.cooldown:Hide()
+	end
 	if Gladdy.db.trinketFontEnabled then
 		trinket.cooldownFont:SetAlpha(Gladdy.db.trinketCooldownNumberAlpha)
 	else
 		trinket.cooldownFont:SetText("")
 	end
-	
 	trinket.active = true
-	
-	-- Обновляем цвет при использовании
 	if Gladdy.db.trinketColored then
 		trinket:SetBackdropColor(Gladdy:SetColor(Gladdy.db.trinketColoredCd))
+	else
+		trinket:SetBackdropColor(0, 0, 0, 0)
+		trinket:SetIcon(getTrinketIcon())
 	end
 end
 
 function Trinket:Test(unit)
 	local trinket = self.frames[unit]
-	if (not trinket) then return end
-	
-	if (unit == "arena1" or unit == "arena2") then
+	if not trinket then return end
+	if unit == "arena1" or unit == "arena2" then
 		Gladdy:SendMessage("TRINKET_USED", unit)
 	end
 end

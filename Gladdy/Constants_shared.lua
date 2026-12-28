@@ -121,28 +121,31 @@ Gladdy.frameStrataSorting = {
     [8] = "TOOLTIP",
 }
 
+local function safeSpellName(spellID)
+    return select(1, GetSpellInfo(spellID)) or ("Spell #" .. tostring(spellID))
+end
+
 Gladdy.exceptionNames = {
-    [50334] = (GetSpellInfo(50334) or "...") .. " Feral", -- Berserk
-    [30151] = select(1, GetSpellInfo(30151)) .. " Felguard", -- Intercept
-    [30194] = select(1, GetSpellInfo(30151)) .. " Felguard", -- Intercept
-    [30198] = select(1, GetSpellInfo(30151)) .. " Felguard", -- Intercept
-    [47996] = select(1, GetSpellInfo(30151)) .. " Felguard", -- Intercept
-    [31117] = select(1, GetSpellInfo(30405)) .. " Silence", -- Unstable Affliction Silence
-    [43523] = select(1, GetSpellInfo(30405)) .. " Silence",
-    [24131] = select(1, GetSpellInfo(19386)) .. " Dot", -- Wyvern Sting Dot
-    [24134] = select(1, GetSpellInfo(19386)) .. " Dot",
-    [24135] = select(1, GetSpellInfo(19386)) .. " Dot",
-    [27069] = select(1, GetSpellInfo(19386)) .. " Dot",
-    [49009] = select(1, GetSpellInfo(19386)) .. " Dot",
-    [49010] = select(1, GetSpellInfo(19386)) .. " Dot",
-    [19975] = select(1, GetSpellInfo(27010)) .. " " .. select(1, GetSpellInfo(16689)), -- Entangling Roots Nature's Grasp
-    [19974] = select(1, GetSpellInfo(27010)) .. " " .. select(1, GetSpellInfo(16689)),
-    [19973] = select(1, GetSpellInfo(27010)) .. " " .. select(1, GetSpellInfo(16689)),
-    [19972] = select(1, GetSpellInfo(27010)) .. " " .. select(1, GetSpellInfo(16689)),
-    [19971] = select(1, GetSpellInfo(27010)) .. " " .. select(1, GetSpellInfo(16689)),
-    [19971] = select(1, GetSpellInfo(27010)) .. " " .. select(1, GetSpellInfo(16689)),
-    [27010] = select(1, GetSpellInfo(27010)) .. " " .. select(1, GetSpellInfo(16689)),
-    [53312] = select(1, GetSpellInfo(27010)) .. " " .. select(1, GetSpellInfo(16689)),
+    [50334] = safeSpellName(50334) .. " Feral", -- Berserk
+    [30151] = safeSpellName(30151) .. " Felguard", -- Intercept
+    [30194] = safeSpellName(30151) .. " Felguard", -- Intercept
+    [30198] = safeSpellName(30151) .. " Felguard", -- Intercept
+    [47996] = safeSpellName(30151) .. " Felguard", -- Intercept
+    [31117] = safeSpellName(30405) .. " Silence", -- Unstable Affliction Silence
+    [43523] = safeSpellName(30405) .. " Silence",
+    [24131] = safeSpellName(19386) .. " Dot", -- Wyvern Sting Dot
+    [24134] = safeSpellName(19386) .. " Dot",
+    [24135] = safeSpellName(19386) .. " Dot",
+    [27069] = safeSpellName(19386) .. " Dot",
+    [49009] = safeSpellName(19386) .. " Dot",
+    [49010] = safeSpellName(19386) .. " Dot",
+    [19975] = safeSpellName(27010) .. " " .. safeSpellName(16689), -- Entangling Roots Nature's Grasp
+    [19974] = safeSpellName(27010) .. " " .. safeSpellName(16689),
+    [19973] = safeSpellName(27010) .. " " .. safeSpellName(16689),
+    [19972] = safeSpellName(27010) .. " " .. safeSpellName(16689),
+    [19971] = safeSpellName(27010) .. " " .. safeSpellName(16689),
+    [27010] = safeSpellName(27010) .. " " .. safeSpellName(16689),
+    [53312] = safeSpellName(27010) .. " " .. safeSpellName(16689),
 }
 
 local dispelTypeColors = {}
@@ -306,11 +309,13 @@ for Name, Data in pairs(totemData) do
 	local TotemRanks = totemRanks[TotemID]
 	local TotemName = GetSpellInfo(TotemID)
 
-	if ( TotemRanks ) then
-		for i=1, TotemRanks do
-			totemNameToTotemData[string_lower(TotemName..totemNumeric[i])] = Data
+	if TotemName then
+		if ( TotemRanks ) then
+			for i=1, TotemRanks do
+				totemNameToTotemData[string_lower(TotemName..totemNumeric[i])] = Data
+			end
+		else
+			totemNameToTotemData[string_lower(TotemName)] = Data
 		end
-	else
-		totemNameToTotemData[string_lower(TotemName)] = Data
 	end
 end

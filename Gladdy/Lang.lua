@@ -4,30 +4,30 @@ local pairs = pairs
 
 local Gladdy = LibStub("Gladdy")
 
--- Создаем таблицы для каждого языка
+-- Create tables for each language
 local enUS = {}
 local ruRU = {}
 
--- Создаем таблицу локализации с метатаблицей для fallback
+-- Create the localization table with a metatable fallback
 Gladdy.L = {}
 local L = Gladdy.L
 local mt = {__index = function(self, key) return key end}
 setmetatable(L, mt)
 
--- Функция для применения локализации
+-- Apply the selected localization
 function Gladdy:ApplyLanguage(lang)
-    -- Очищаем текущую таблицу локализации
+    -- Clear the current localization table
     for k in pairs(L) do
         L[k] = nil
     end
     
-    -- Заполняем таблицу локализации строками из выбранного языка
+    -- Fill the localization table with strings from the selected language
     if lang == "ruRU" then
         for k, v in pairs(ruRU) do
             L[k] = v
         end
         Gladdy:Debug("INFO", "Applied Russian localization")
-    else -- enUS или любой другой язык
+else -- enUS or any other language
         for k, v in pairs(enUS) do
             L[k] = v
         end
@@ -35,7 +35,7 @@ function Gladdy:ApplyLanguage(lang)
     end
 end
 
--- Английские строки (базовые)
+-- English strings (base)
 
 enUS["0%"] = "0%"
 enUS["100%"] = "100%"
@@ -60,7 +60,6 @@ enUS["Announces when the spec of an enemy was detected"] = "Announces when the s
 enUS["Announce when an enemy's trinket is ready again"] = "Announce when an enemy's trinket is ready again"
 enUS["Announce when an enemy's trinket is used"] = "Announce when an enemy's trinket is used"
 enUS["Arcane"] = "Arcane"
-enUS["Arena Countdown"] = "Arena Countdown"
 enUS["Arena only"] = "Arena only"
 enUS["Arms"] = "Arms"
 enUS["Assassination"] = "Assassination"
@@ -601,7 +600,6 @@ enUS["Trinket ready"] = "Trinket ready"
 enUS["TRINKET READY: %s (%s)"] = "TRINKET READY: %s (%s)"
 enUS["Trinket used"] = "Trinket used"
 enUS["TRINKET USED: %s (%s)"] = "TRINKET USED: %s (%s)"
-enUS["Turns countdown before the start of an arena match on/off."] = "Turns countdown before the start of an arena match on/off."
 enUS["Uncheck All"] = "Uncheck All"
 enUS["Undead"] = "Undead"
 enUS["Unholy"] = "Unholy"
@@ -630,7 +628,7 @@ enUS["Zoomed Icon"] = "Zoomed Icon"
 enUS["Zoom Icons"] = "Zoom Icons"
 enUS["Zooms the icon to remove borders"] = "Zooms the icon to remove borders"
 
--- Русские строки
+-- Russian strings
 
 ruRU["0%"] = "0%"
 ruRU["100%"] = "100%"
@@ -655,7 +653,6 @@ ruRU["Announces when the spec of an enemy was detected"] = "Оповещает, 
 ruRU["Announce when an enemy's trinket is ready again"] = "Оповещает, когда тринкет врага снова готов"
 ruRU["Announce when an enemy's trinket is used"] = "Оповещает, когда враг использует тринкет"
 ruRU["Arcane"] = "Тайная магия"
-ruRU["Arena Countdown"] = "Отсчёт арены"
 ruRU["Arena only"] = "Только на арене"
 ruRU["Arms"] = "Оружие"
 ruRU["Assassination"] = "Убийство"
@@ -1196,7 +1193,6 @@ ruRU["Trinket ready"] = "Аксессуар готов"
 ruRU["TRINKET READY: %s (%s)"] = "АКСЕССУАР ГОТОВ: %s (%s)"
 ruRU["Trinket used"] = "Аксессуар использован"
 ruRU["TRINKET USED: %s (%s)"] = "АКСЕССУАР ИСПОЛЬЗОВАН: %s (%s)"
-ruRU["Turns countdown before the start of an arena match on/off."] = "Включает/отключает обратный отсчет перед ареной."
 ruRU["Uncheck All"] = "Снять все галочки"
 ruRU["Undead"] = "Нежить"
 ruRU["Unholy"] = "Нечестивость"
@@ -1224,3 +1220,141 @@ ruRU["Y Offset"] = "Смещение по Y"
 ruRU["Zoomed Icon"] = "Увеличенная иконка"
 ruRU["Zoom Icons"] = "Увеличить иконки"
 ruRU["Zooms the icon to remove borders"] = "Увеличивает иконку, убирая границы"
+
+-- Additional translations (Totem Plates, export/import, missing labels)
+enUS["1 = normal, 10 = on top of the UI"] = "1 = normal, 10 = on top of the UI"
+enUS["All totem alphas (configurable per totem)"] = "All totem alphas (configurable per totem)"
+enUS["All totem border color"] = "All totem border color"
+enUS["Announces when Shadowsight buff is active"] = "Announces when Shadowsight buff is active"
+enUS["Castbar"] = "Castbar"
+enUS["Changing the spellID only applies to your player class!\n\nExample: If you are a Paladin and wish to change your range check spell to Repentance, edit the Paladin spellID to 20066."] = "Changing the spellID only applies to your player class!\n\nExample: If you are a Paladin and wish to change your range check spell to Repentance, edit the Paladin spellID to 20066."
+enUS["Custom totem name"] = "Custom totem name"
+enUS["Customize Totems"] = "Customize Totems"
+enUS["Detach from Class Icon"] = "Detach from Class Icon"
+enUS["Display Settings"] = "Display Settings"
+enUS["Display level"] = "Display level"
+enUS["Enable Group Mode"] = "Enable Group Mode"
+enUS["Expand clickable area to icon"] = "Expand clickable area to icon"
+enUS["Font Settings"] = "Font Settings"
+enUS["Font of the custom totem name"] = "Font of the custom totem name"
+enUS["Frame Settings"] = "Frame Settings"
+enUS["Group Settings"] = "Group Settings"
+enUS["Hide Disabled Totem Plates"] = "Hide Disabled Totem Plates"
+enUS["If test is running, type \"/gladdy test\" again"] = "If test is running, type \"/gladdy test\" again"
+enUS["Position Settings"] = "Position Settings"
+enUS["Pulse interval in seconds (0 = off)"] = "Pulse interval in seconds (0 = off)"
+enUS["Shadowsight"] = "Shadowsight"
+enUS["Shadowsight Buff active!"] = "Shadowsight Buff active!"
+enUS["Show enemy"] = "Show enemy"
+enUS["Show friendly"] = "Show friendly"
+enUS["Show the totem name above the icon."] = "Show the totem name above the icon."
+enUS["Show totem name above icon"] = "Show totem name above icon"
+enUS["Size of totem icons"] = "Size of totem icons"
+enUS["Spell Lists"] = "Spell Lists"
+enUS["Status Bar border color"] = "Status Bar border color"
+enUS["Test mode"] = "Test mode"
+enUS["Test mode: treat training dummies as Tremor Totem"] = "Test mode: treat training dummies as Tremor Totem"
+enUS["Tick interval"] = "Tick interval"
+enUS["Totem Plates"] = "Totem Plates"
+enUS["Totem icon border style"] = "Totem icon border style"
+enUS["Totem size"] = "Totem size"
+enUS["Turns totem icons instead of nameplates on or off."] = "Turns totem icons instead of nameplates on or off."
+enUS["Widen the nameplate hit area so the totem icon is clickable."] = "Widen the nameplate hit area so the totem icon is clickable."
+enUS["Spell ID"] = "Spell ID"
+enUS["Icon size (0 = default)"] = "Icon size (0 = default)"
+enUS["Alpha of the icon (0 = default)"] = "Alpha of the icon (0 = default)"
+enUS["Display level (0 = default)"] = "Display level (0 = default)"
+enUS["Export String"] = "Export String"
+enUS["Import String"] = "Import String"
+enUS["Import\n(this will overwrite your current profile!)"] = "Import\n(this will overwrite your current profile!)"
+enUS["Clear"] = "Clear"
+enUS["Copy this string to share your configuration with others."] = "Copy this string to share your configuration with others."
+enUS["Invalid Import String"] = "Invalid Import String"
+enUS["SUCCESS"] = "SUCCESS"
+enUS["Invalid Import String FAILED LibDeflate:DecodeForPrint"] = "Invalid Import String FAILED LibDeflate:DecodeForPrint"
+enUS["Invalid Import String FAILED LibDeflate:DecompressZlib"] = "Invalid Import String FAILED LibDeflate:DecompressZlib"
+enUS["Invalid Import String FAILED AceSerializer:Deserialize"] = "Invalid Import String FAILED AceSerializer:Deserialize"
+enUS["Stopped"] = "Stopped"
+enUS["Interrupted"] = "Interrupted"
+enUS["Debug mode"] = "Debug mode"
+enUS["enabled"] = "enabled"
+enUS["disabled"] = "disabled"
+enUS["Totem test mode"] = "Totem test mode"
+enUS["Log level set to"] = "Log level set to"
+enUS["Invalid log level. Use: error, warn, info"] = "Invalid log level. Use: error, warn, info"
+enUS["Gladdy frames show as soon as you leave combat"] = "Gladdy frames show as soon as you leave combat"
+ruRU["1 = normal, 10 = on top of the UI"] = "1 = обычный, 10 = поверх всего интерфейса"
+ruRU["All totem alphas (configurable per totem)"] = "Общая прозрачность всех тотемов (настраивается для каждого)"
+ruRU["All totem border color"] = "Общий цвет рамки всех тотемов"
+ruRU["Announces when Shadowsight buff is active"] = "Оповещает, когда активен эффект Теневого зрения"
+ruRU["Castbar"] = "Полоса каста"
+ruRU["Changing the spellID only applies to your player class!\n\nExample: If you are a Paladin and wish to change your range check spell to Repentance, edit the Paladin spellID to 20066."] = "Изменение spellID применяется только к вашему классу!\n\nПример: если вы паладин и хотите изменить заклинание проверки дистанции на «Покаяние», укажите для паладина spellID 20066."
+ruRU["Custom totem name"] = "Своё название тотема"
+ruRU["Customize Totems"] = "Настройка тотемов"
+ruRU["Detach from Class Icon"] = "Открепить от иконки класса"
+ruRU["Display Settings"] = "Настройки отображения"
+ruRU["Display level"] = "Уровень отображения"
+ruRU["Enable Group Mode"] = "Включить групповой режим"
+ruRU["Expand clickable area to icon"] = "Расширить область клика до иконки"
+ruRU["Font Settings"] = "Настройки шрифта"
+ruRU["Font of the custom totem name"] = "Шрифт своего названия тотема"
+ruRU["Frame Settings"] = "Настройки фрейма"
+ruRU["Group Settings"] = "Настройки группы"
+ruRU["Hide Disabled Totem Plates"] = "Скрывать отключённые тотемы"
+ruRU["If test is running, type \"/gladdy test\" again"] = "Если тест запущен, введите \"/gladdy test\" ещё раз"
+ruRU["Position Settings"] = "Настройки позиции"
+ruRU["Pulse interval in seconds (0 = off)"] = "Интервал пульсации в секундах (0 = выкл.)"
+ruRU["Shadowsight"] = "Теневое зрение"
+ruRU["Shadowsight Buff active!"] = "Теневое зрение активно!"
+ruRU["Show enemy"] = "Показывать врагов"
+ruRU["Show friendly"] = "Показывать союзников"
+ruRU["Show the totem name above the icon."] = "Показывать название тотема над иконкой."
+ruRU["Show totem name above icon"] = "Показывать название тотема над иконкой"
+ruRU["Size of totem icons"] = "Размер иконок тотемов"
+ruRU["Spell Lists"] = "Списки заклинаний"
+ruRU["Status Bar border color"] = "Цвет рамки полосы"
+ruRU["Test mode"] = "Тестовый режим"
+ruRU["Test mode: treat training dummies as Tremor Totem"] = "Тестовый режим: показывать манекены как Тотем трепета"
+ruRU["Tick interval"] = "Интервал тика"
+ruRU["Totem Plates"] = "Тотемы"
+ruRU["Totem icon border style"] = "Стиль рамки иконки тотема"
+ruRU["Totem size"] = "Размер тотема"
+ruRU["Turns totem icons instead of nameplates on or off."] = "Включает или отключает отображение иконок тотемов вместо неймплейтов."
+ruRU["Widen the nameplate hit area so the totem icon is clickable."] = "Расширяет область нажатия неймплейта, чтобы по иконке тотема можно было кликать."
+ruRU["Spell ID"] = "ID заклинания"
+ruRU["Icon size (0 = default)"] = "Размер иконки (0 = по умолчанию)"
+ruRU["Alpha of the icon (0 = default)"] = "Прозрачность иконки (0 = по умолчанию)"
+ruRU["Display level (0 = default)"] = "Уровень отображения (0 = по умолчанию)"
+ruRU["Export String"] = "Строка экспорта"
+ruRU["Import String"] = "Строка импорта"
+ruRU["Import\n(this will overwrite your current profile!)"] = "Импорт\n(это перезапишет ваш текущий профиль!)"
+ruRU["Clear"] = "Очистить"
+ruRU["Copy this string to share your configuration with others."] = "Скопируйте эту строку, чтобы поделиться настройками с другими."
+ruRU["Invalid Import String"] = "Неверная строка импорта"
+ruRU["SUCCESS"] = "УСПЕШНО"
+ruRU["Invalid Import String FAILED LibDeflate:DecodeForPrint"] = "Неверная строка импорта: ошибка LibDeflate:DecodeForPrint"
+ruRU["Invalid Import String FAILED LibDeflate:DecompressZlib"] = "Неверная строка импорта: ошибка LibDeflate:DecompressZlib"
+ruRU["Invalid Import String FAILED AceSerializer:Deserialize"] = "Неверная строка импорта: ошибка AceSerializer:Deserialize"
+ruRU["Stopped"] = "Остановлено"
+ruRU["Interrupted"] = "Прервано"
+ruRU["Debug mode"] = "Режим отладки"
+ruRU["enabled"] = "включён"
+ruRU["disabled"] = "отключён"
+ruRU["Totem test mode"] = "Тестовый режим тотемов"
+ruRU["Log level set to"] = "Уровень логирования установлен:"
+ruRU["Invalid log level. Use: error, warn, info"] = "Неверный уровень логирования. Используйте: error, warn, info"
+ruRU["Gladdy frames show as soon as you leave combat"] = "Фреймы Gladdy появятся, как только вы выйдете из боя"
+
+-- Module names and remaining spec name
+enUS["Clicks"] = "Clicks"
+enUS["EventListener"] = "EventListener"
+enUS["Export Import"] = "Export Import"
+enUS["VersionCheck"] = "VersionCheck"
+enUS["XiconProfiles"] = "XiconProfiles"
+enUS["Guardian"] = "Guardian"
+ruRU["Clicks"] = "Клики"
+ruRU["EventListener"] = "Обработчик событий"
+ruRU["Export Import"] = "Экспорт / Импорт"
+ruRU["VersionCheck"] = "Проверка версии"
+ruRU["XiconProfiles"] = "Профили Xicon"
+ruRU["Guardian"] = "Страж"

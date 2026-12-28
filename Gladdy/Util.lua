@@ -47,7 +47,7 @@ local function getTagText(unit, tag, current, max, status)
     end
 
     if str_find(tag, "percent") then
-        return current and max and floor(current * 100 / max) .. "%%" or ""
+        return current and max and max > 0 and floor(current * 100 / max) .. "%%" or ""
     elseif str_find(tag, "current") then
         return current and max > 999 and ("%.1fk"):format(current / 1000) or current or ""
     elseif str_find(tag, "max") then
@@ -164,23 +164,61 @@ function Gladdy:isFeignDeath(unit)
 end
 
 function Gladdy:GetArenaUnit(unitCaster, unify)
-    if unitCaster then
-        for i=1,5 do
-            local arenaUnit = "arena" .. i
-            local arenaUnitPet = "arenapet" .. i
+    if not unitCaster then return end
+    if type(unitCaster) == "string" then
+        local arenaId = unitCaster:match("^arena(%d+)$")
+        if arenaId then return unitCaster end
+        local petId = unitCaster:match("^arenapet(%d+)$")
+        if petId then
+            if unify then return "arena" .. petId end
+            return unitCaster
+        end
+        local mapped = self.guids and self.guids[unitCaster]
+        if mapped then
             if unify then
-                if unitCaster and (UnitIsUnit(arenaUnit, unitCaster) or UnitIsUnit(arenaUnitPet, unitCaster)) then
-                    return arenaUnit
-                end
-            else
-                if unitCaster and UnitIsUnit(arenaUnit, unitCaster) then
-                    return arenaUnit
-                end
-                if unitCaster and UnitIsUnit(arenaUnitPet, unitCaster) then
-                    return arenaUnitPet
-                end
+                local mappedPet = mapped:match("^arenapet(%d+)$")
+                if mappedPet then return "arena" .. mappedPet end
+            end
+            return mapped
+        end
+    end
+    for i = 1, 5 do
+        local arenaUnit = "arena" .. i
+        local arenaUnitPet = "arenapet" .. i
+        if unify then
+            if UnitIsUnit(arenaUnit, unitCaster) or UnitIsUnit(arenaUnitPet, unitCaster) then
+                return arenaUnit
+            end
+        else
+            if UnitIsUnit(arenaUnit, unitCaster) then
+                return arenaUnit
+            end
+            if UnitIsUnit(arenaUnitPet, unitCaster) then
+                return arenaUnitPet
             end
         end
+    end
+end
+
+function Gladdy:GetArenaUnitByGUID(guid)
+    if not guid then return end
+    if self.guids and self.guids[guid] ~= nil then
+        return self.guids[guid] or nil
+    end
+    for i = 1, 5 do
+        local arenaUnit = "arena" .. i
+        if UnitGUID(arenaUnit) == guid then
+            self.guids[guid] = arenaUnit
+            return arenaUnit
+        end
+        local petUnit = "arenapet" .. i
+        if UnitGUID(petUnit) == guid then
+            self.guids[guid] = petUnit
+            return petUnit
+        end
+    end
+    if self.guids then
+        self.guids[guid] = false
     end
 end
 
@@ -238,7 +276,7 @@ local function toHex(color)
     return str_format("%.2x%.2x%.2x", floor(color.r * 255), floor(color.g * 255), floor(color.b * 255))
 end
 function Gladdy:SetTextColor(text, color)
-    return "|cff" .. toHex(color) .. text or "" .. "|r"
+    return "|cff" .. toHex(color) .. (text or "") .. "|r"
 end
 
 function Gladdy:ColorAsArray(color)
@@ -260,43 +298,24 @@ function Gladdy:Dump(table, space)
     end
 end
 
--- Safely clear a cooldown frame, working in WoW 3.3.5 where some methods might be missing
-function Gladdy:SafeCooldownClear(cooldown)
-    if not cooldown then return end
-    
-    -- First try the Clear method if it exists
-    if cooldown.Clear then
-        cooldown:Clear()
-        return
-    end
-    
-    -- Fallback methods
-    cooldown:Hide()
-    cooldown:Show()
-    -- Set a 0-duration cooldown as another way to clear it
-    if cooldown.SetCooldown then
-        cooldown:SetCooldown(0, 0)
-    end
-end
-
 function Gladdy:CreateIconFrame(parent, name, config)
-    local frame = CreateFrame("Button", name, parent)
+    local frame = CreateFrame("Button", name, parent, BackdropTemplateMixin and "BackdropTemplate")
     frame:EnableMouse(false)
     frame:SetFrameStrata(config.frameStrata)
     frame:SetFrameLevel(config.frameLevel)
     
-    -- Создаем текстуру для иконки
+    -- Create the icon texture
     frame.texture = frame:CreateTexture(nil, "BACKGROUND")
     frame.texture:SetAllPoints(frame)
     
-    -- Применяем настройки зума
+    -- Apply zoom settings
     if config.iconZoomed then
         frame.texture:SetTexCoord(0.1, 0.9, 0.1, 0.9)
     else
         frame.texture:SetTexCoord(0, 1, 0, 1)
     end
     
-    -- Создаем бэкдроп только если указано
+    -- Create the backdrop only when requested
     if config.hasBackdrop then
         frame:SetBackdrop({
             bgFile = config.backdropTexture,
@@ -304,7 +323,7 @@ function Gladdy:CreateIconFrame(parent, name, config)
         frame:SetBackdropColor(0, 0, 0, 0)
     end
     
-    -- Создаем фрейм кулдауна
+    -- Create the cooldown frame
     frame.cooldown = CreateFrame("Cooldown", nil, frame, "CooldownFrameTemplate")
     frame.cooldown:SetAllPoints(frame)
     frame.cooldown.noCooldownCount = true
@@ -314,32 +333,33 @@ function Gladdy:CreateIconFrame(parent, name, config)
     frame.cooldown:SetAlpha(config.cooldownAlpha)
     frame.cooldown:SetScript("OnShow", function() frame.active = true end)
     frame.cooldown:SetScript("OnHide", function() frame.active = false end)
+    frame.cooldown:Hide()
     
-    -- Создаем фрейм для текста кулдауна
+    -- Create the cooldown text frame
     frame.cooldownFrame = CreateFrame("Frame", nil, frame)
     frame.cooldownFrame:SetAllPoints(frame)
     frame.cooldownFrame:SetFrameStrata(config.frameStrata)
     frame.cooldownFrame:SetFrameLevel(config.frameLevel + 2)
     
-    -- Создаем текст кулдауна
+    -- Create the cooldown text
     frame.cooldownFont = frame.cooldownFrame:CreateFontString(nil, "OVERLAY")
     frame.cooldownFont:SetFont(self:SMFetch("font", config.fontOption), 20, "OUTLINE")
     frame.cooldownFont:SetJustifyH("CENTER")
     frame.cooldownFont:SetPoint("CENTER")
     frame.cooldownFont:SetAlpha(config.fontAlpha)
     
-    -- Создаем рамку
+    -- Create the border frame
     frame.borderFrame = CreateFrame("Frame", nil, frame)
     frame.borderFrame:SetAllPoints(frame)
     frame.borderFrame:SetFrameStrata(config.frameStrata)
     frame.borderFrame:SetFrameLevel(config.frameLevel + 3)
     
-    -- Создаем текстуру рамки
+    -- Create the border texture
     frame.texture.overlay = frame.borderFrame:CreateTexture(nil, "OVERLAY")
     frame.texture.overlay:SetAllPoints(frame)
     frame.texture.overlay:Hide()
     
-    -- Устанавливаем рамку если указана
+    -- Apply the border when one is specified
     if config.borderStyle and config.borderStyle ~= "None" then
         frame.texture.overlay:SetTexture(config.borderStyle)
         if config.borderColor then
@@ -349,7 +369,7 @@ function Gladdy:CreateIconFrame(parent, name, config)
         frame.texture.overlay:Show()
     end
     
-    -- Добавляем стандартный таймер обновления
+    -- Add the standard update timer
     frame:SetScript("OnUpdate", function(self, elapsed)
         if not self.active then return end
         
@@ -360,7 +380,7 @@ function Gladdy:CreateIconFrame(parent, name, config)
             if self.cooldownFont then
                 self.cooldownFont:SetText("")
             end
-            -- Сбрасываем бэкдроп при окончании кулдауна
+            -- Reset the backdrop when the cooldown ends
             if config.hasBackdrop then
                 Gladdy:SendMessage("TRINKET_READY", self.unit)
                 if config.trinketColored then
@@ -369,6 +389,7 @@ function Gladdy:CreateIconFrame(parent, name, config)
                     self:SetBackdropColor(0, 0, 0, 0)
                 end
             end
+            return
         else
             self.timeLeft = self.timeLeft - elapsed
         end
@@ -378,7 +399,7 @@ function Gladdy:CreateIconFrame(parent, name, config)
         local timeLeft = self.timeLeft
         local width = self:GetWidth()
         
-        -- Специальная обработка для минут
+        -- Special formatting for minutes
         if timeLeft > 60 then
             self.cooldownFont:SetTextColor(1, 1, 0, config.fontAlpha)
             self.cooldownFont:SetFont(Gladdy:SMFetch("font", config.fontOption), 
@@ -404,17 +425,17 @@ function Gladdy:CreateIconFrame(parent, name, config)
         Gladdy:FormatTimer(self.cooldownFont, timeLeft, timeLeft < 10, true)
     end)
     
-    -- Добавляем метод обновления конфига
+    -- Add the config update method
     function frame:UpdateConfig(newConfig)
-        -- Обновляем настройки фрейма
+        -- Update frame settings
         self:SetFrameStrata(newConfig.frameStrata)
         self:SetFrameLevel(newConfig.frameLevel)
         
-        -- Обновляем кулдаун
+        -- Update the cooldown
         self.cooldown:SetFrameStrata(newConfig.frameStrata)
         self.cooldown:SetFrameLevel((newConfig.frameLevel) + 1)
         
-        -- Обрабатываем опцию отключения круга
+        -- Handle the disable-circle option
         if self.active then
             if newConfig.disableCircle then
                 self.cooldown:SetAlpha(0)
@@ -423,11 +444,11 @@ function Gladdy:CreateIconFrame(parent, name, config)
             end
         end
         
-        -- Обновляем фрейм текста кулдауна
+        -- Update the cooldown text frame
         self.cooldownFrame:SetFrameStrata(newConfig.frameStrata or "MEDIUM")
         self.cooldownFrame:SetFrameLevel((newConfig.frameLevel or 5) + 2)
         
-        -- Обрабатываем опцию включения шрифта
+        -- Handle the font-enabled option
         if newConfig.fontEnabled then
             self.cooldownFont:SetAlpha(newConfig.fontAlpha or 1)
         else
@@ -435,21 +456,21 @@ function Gladdy:CreateIconFrame(parent, name, config)
             self.cooldownFont:SetText("")
         end
         
-        -- Обновляем рамку
+        -- Update the border
         self.borderFrame:SetFrameStrata(newConfig.frameStrata or "MEDIUM")
         self.borderFrame:SetFrameLevel((newConfig.frameLevel or 5) + 3)
         
-        -- Обновляем текстуру
+        -- Update the texture
         if newConfig.iconZoomed then
             self.texture:SetTexCoord(0.1, 0.9, 0.1, 0.9)
         else
             self.texture:SetTexCoord(0, 1, 0, 1)
         end
         
-        -- Обновляем рамку
+        -- Update the border
         self:UpdateBorder(newConfig.borderStyle, newConfig.borderColor)
         
-        -- Сохраняем новый конфиг для использования в OnUpdate
+        -- Store the new config for use in OnUpdate
         config = newConfig
     end
     
@@ -489,19 +510,19 @@ function Gladdy:CreateIconFrame(parent, name, config)
 end
 
 function Gladdy:CreateSomeFrame(parent, name, config)
-    local frame = CreateFrame("Frame", name, parent)
+    local frame = CreateFrame("Frame", name, parent, BackdropTemplateMixin and "BackdropTemplate")
     frame:EnableMouse(false)
     frame:SetFrameStrata(config.frameStrata)
     frame:SetFrameLevel(config.frameLevel)
     
-    -- Создаем внутренний фрейм
+    -- Create the inner frame
     frame.frame = CreateFrame("Frame", nil, frame)
     frame.frame:SetPoint("TOPLEFT", frame, "TOPLEFT")
     frame.frame:EnableMouse(false)
     frame.frame:SetFrameStrata(config.frameStrata)
     frame.frame:SetFrameLevel(config.frameLevel)
     
-    -- Создаем фрейм кулдауна
+    -- Create the cooldown frame
     frame.cooldown = CreateFrame("Cooldown", nil, frame.frame, "CooldownFrameTemplate")
     frame.cooldown:SetAllPoints(frame.frame)
     frame.cooldown.noCooldownCount = true
@@ -513,29 +534,29 @@ function Gladdy:CreateSomeFrame(parent, name, config)
     frame.cooldown:SetScript("OnShow", function() frame.active = true end)
     frame.cooldown:SetScript("OnHide", function() frame.active = false end)
     
-    -- Создаем фрейм для текста кулдауна
+    -- Create the cooldown text frame
     frame.cooldownFrame = CreateFrame("Frame", nil, frame.frame)
     frame.cooldownFrame:SetAllPoints(frame.frame)
     frame.cooldownFrame:SetFrameStrata(config.frameStrata)
     frame.cooldownFrame:SetFrameLevel(config.frameLevel + 2)
 
-    -- Создаем текстуру для иконки
+    -- Create the icon texture
     frame.icon = frame.frame:CreateTexture(nil, "BACKGROUND")
     frame.icon:SetAllPoints(frame.frame)
         
-    -- Применяем настройки зума
+    -- Apply zoom settings
     if config.iconZoomed then
         frame.icon:SetTexCoord(0.1, 0.9, 0.1, 0.9)
     else
         frame.icon:SetTexCoord(0, 1, 0, 1)
     end
 
-    -- Создаем текстуру рамки
+    -- Create the border texture
     frame.icon.overlay = frame.cooldownFrame:CreateTexture(nil, "OVERLAY")
     frame.icon.overlay:SetAllPoints(frame)
     frame.icon.overlay:Hide()
 
-    -- Устанавливаем рамку если указана
+    -- Apply the border when one is specified
     if config.borderStyle and config.borderStyle ~= "None" then
         frame.icon.overlay:SetTexture(config.borderStyle)
         if config.borderColor then
@@ -545,7 +566,7 @@ function Gladdy:CreateSomeFrame(parent, name, config)
         frame.icon.overlay:Show()
     end
     
-    -- Создаем текст кулдауна
+    -- Create the cooldown text
     frame.text = frame.cooldownFrame:CreateFontString(nil, "OVERLAY")
     frame.text:SetFont(self:SMFetch("font", config.fontOption), 10, "OUTLINE")
     frame.text:SetJustifyH("CENTER")
@@ -553,7 +574,7 @@ function Gladdy:CreateSomeFrame(parent, name, config)
     frame.text:SetAlpha(config.fontAlpha)
     frame.unit = config.unit
     
-    -- Добавляем стандартный таймер обновления
+    -- Add the standard update timer
     if config.type == "aura" then
         local specialSpells = config.specialSpells or {}
         frame:SetScript("OnUpdate", function(self, elapsed)
@@ -604,22 +625,22 @@ function Gladdy:CreateSomeFrame(parent, name, config)
         end)
     end
     
-    -- Добавляем метод получения spellID
+    -- Add the spellID getter method
     function frame:GetSpellID()
         return self.spellID
     end
     
-    -- Добавляем метод обновления конфига
+    -- Add the config update method
     function frame:UpdateConfig(newConfig)
 
         if newConfig.detached then
-            -- Обновляем настройки фрейма
+            -- Update frame settings
             self:SetFrameStrata(newConfig.frameStrata)
             self:SetFrameLevel(newConfig.frameLevel)
-            -- Обновляем внутренний фрейм
+            -- Update the inner frame
             self.frame:SetFrameStrata(newConfig.frameStrata)
             self.frame:SetFrameLevel(newConfig.frameLevel)
-            -- Обновляем кулдаун
+            -- Update the cooldown
             self.cooldown:SetFrameStrata(newConfig.frameStrata)
             self.cooldown:SetFrameLevel(newConfig.frameLevel + 1)
             self.cooldownFrame:SetFrameStrata(newConfig.frameStrata)
@@ -635,7 +656,7 @@ function Gladdy:CreateSomeFrame(parent, name, config)
             self.cooldownFrame:SetFrameLevel(Gladdy.db.auraFrameLevel + 3)
         end
         
-        -- Обрабатываем опцию отключения круга
+        -- Handle the disable-circle option
         if self.active then
             if newConfig.disableCircle then
                 self.cooldown:SetAlpha(0)
@@ -644,7 +665,7 @@ function Gladdy:CreateSomeFrame(parent, name, config)
             end
         end
         
-        -- Обрабатываем опцию включения шрифта
+        -- Handle the font-enabled option
         if newConfig.fontEnabled then
             self.text:SetAlpha(newConfig.fontAlpha)
         else
@@ -652,17 +673,17 @@ function Gladdy:CreateSomeFrame(parent, name, config)
             self.text:SetText("")
         end
         
-        -- Обновляем текстуру
+        -- Update the texture
         if newConfig.iconZoomed then
             self.icon:SetTexCoord(0.1, 0.9, 0.1, 0.9)
         else
             self.icon:SetTexCoord(0, 1, 0, 1)
         end
         
-        -- Обновляем рамку
+        -- Update the border
         self:UpdateBorder(newConfig.borderStyle, newConfig.borderColor)
         
-        -- Сохраняем новый конфиг для использования в OnUpdate
+        -- Store the new config for use in OnUpdate
         config = newConfig
     end
     

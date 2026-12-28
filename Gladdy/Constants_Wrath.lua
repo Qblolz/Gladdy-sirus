@@ -5,7 +5,11 @@ local GetItemInfo = GetItemInfo
 
 local Gladdy = LibStub("Gladdy")
 local L = Gladdy.L
-local AURA_TYPE_DEBUFF, AURA_TYPE_BUFF = AURA_TYPE_DEBUFF, AURA_TYPE_BUFF
+local AURA_TYPE_DEBUFF, AURA_TYPE_BUFF = "DEBUFF", "BUFF"
+
+local function safeSpellName(spellID)
+    return select(1, GetSpellInfo(spellID)) or ("Spell #" .. tostring(spellID))
+end
 
 Gladdy.expansion = "Wrath"
 Gladdy.CLASSES = { "MAGE", "PRIEST", "DRUID", "SHAMAN", "PALADIN", "WARLOCK", "WARRIOR", "HUNTER", "ROGUE", "DEATHKNIGHT" }
@@ -13,92 +17,92 @@ tbl_sort(Gladdy.CLASSES)
 
 local specBuffs = {
 	-- WARRIOR
-	[GetSpellInfo(56638)] = L["Arms"], -- Taste for Blood
-	[GetSpellInfo(64976)] = L["Arms"], -- Juggernaut
-	[GetSpellInfo(57522)] = L["Arms"], -- Enrage
-	[GetSpellInfo(52437)] = L["Arms"], -- Sudden Death
-	[GetSpellInfo(46857)] = L["Arms"], -- Trauma
-	[GetSpellInfo(56112)] = L["Fury"], -- Furious Attacks
-	[GetSpellInfo(29801)] = L["Fury"], -- Rampage
-	[GetSpellInfo(46916)] = L["Fury"], -- Slam!
-	[GetSpellInfo(50227)] = L["Protection"], -- Sword and Board
-	[GetSpellInfo(50720)] = L["Protection"], -- Vigilance
-	[GetSpellInfo(74347)] = L["Protection"], -- Silenced - Gag Order
+	[safeSpellName(56638)] = L["Arms"], -- Taste for Blood
+	[safeSpellName(64976)] = L["Arms"], -- Juggernaut
+	[safeSpellName(57522)] = L["Arms"], -- Enrage
+	[safeSpellName(52437)] = L["Arms"], -- Sudden Death
+	[safeSpellName(46857)] = L["Arms"], -- Trauma
+	[safeSpellName(56112)] = L["Fury"], -- Furious Attacks
+	[safeSpellName(29801)] = L["Fury"], -- Rampage
+	[safeSpellName(46916)] = L["Fury"], -- Slam!
+	[safeSpellName(50227)] = L["Protection"], -- Sword and Board
+	[safeSpellName(50720)] = L["Protection"], -- Vigilance
+	[safeSpellName(74347)] = L["Protection"], -- Silenced - Gag Order
 	-- PALADIN
-	[GetSpellInfo(20375)] = L["Retribution"], -- Seal of Command
-	[GetSpellInfo(59578)] = L["Retribution"], -- The Art of War
-	[GetSpellInfo(31836)] = L["Holy"], -- Light's Grace
-	[GetSpellInfo(53563)] = L["Holy"], -- Beacon of Light
-	[GetSpellInfo(54149)] = L["Holy"], -- Infusion of Light
-	[GetSpellInfo(63529)] = L["Protection"], -- Silenced - Shield of the Templar
+	[safeSpellName(20375)] = L["Retribution"], -- Seal of Command
+	[safeSpellName(59578)] = L["Retribution"], -- The Art of War
+	[safeSpellName(31836)] = L["Holy"], -- Light's Grace
+	[safeSpellName(53563)] = L["Holy"], -- Beacon of Light
+	[safeSpellName(54149)] = L["Holy"], -- Infusion of Light
+	[safeSpellName(63529)] = L["Protection"], -- Silenced - Shield of the Templar
 	-- ROGUE
-	[GetSpellInfo(36554)] = L["Subtlety"], -- Shadowstep
-	[GetSpellInfo(44373)] = L["Subtlety"], -- Shadowstep Speed
-	[GetSpellInfo(36563)] = L["Subtlety"], -- Shadowstep DMG
-	[GetSpellInfo(51713)] = L["Subtlety"], -- Shadow Dance
-	[GetSpellInfo(31665)] = L["Subtlety"], -- Master of Subtlety
-	[GetSpellInfo(14278)] = L["Subtlety"], -- Ghostly Strike
-	[GetSpellInfo(51690)] = L["Combat"], -- Killing Spree
-	[GetSpellInfo(13877)] = L["Combat"], -- Blade Flurry
-	[GetSpellInfo(13750)] = L["Combat"], -- Adrenaline Rush
-	[GetSpellInfo(14177)] = L["Assassination"], -- Cold Blood
+	[safeSpellName(36554)] = L["Subtlety"], -- Shadowstep
+	[safeSpellName(44373)] = L["Subtlety"], -- Shadowstep Speed
+	[safeSpellName(36563)] = L["Subtlety"], -- Shadowstep DMG
+	[safeSpellName(51713)] = L["Subtlety"], -- Shadow Dance
+	[safeSpellName(31665)] = L["Subtlety"], -- Master of Subtlety
+	[safeSpellName(14278)] = L["Subtlety"], -- Ghostly Strike
+	[safeSpellName(51690)] = L["Combat"], -- Killing Spree
+	[safeSpellName(13877)] = L["Combat"], -- Blade Flurry
+	[safeSpellName(13750)] = L["Combat"], -- Adrenaline Rush
+	[safeSpellName(14177)] = L["Assassination"], -- Cold Blood
 	-- PRIEST
-	[GetSpellInfo(47788)] = L["Holy"], -- Guardian Spirit
-	[GetSpellInfo(52800)] = L["Discipline"], -- Borrowed Time
-	[GetSpellInfo(63944)] = L["Discipline"], -- Renewed Hope
-	[GetSpellInfo(15473)] = L["Shadow"], -- Shadowform
-	[GetSpellInfo(15286)] = L["Shadow"], -- Vampiric Embrace
+	[safeSpellName(47788)] = L["Holy"], -- Guardian Spirit
+	[safeSpellName(52800)] = L["Discipline"], -- Borrowed Time
+	[safeSpellName(63944)] = L["Discipline"], -- Renewed Hope
+	[safeSpellName(15473)] = L["Shadow"], -- Shadowform
+	[safeSpellName(15286)] = L["Shadow"], -- Vampiric Embrace
 	-- DEATHKNIGHT
-	[GetSpellInfo(49222)] = L["Unholy"], -- Bone Shield
-	[GetSpellInfo(49016)] = L["Blood"], -- Hysteria
-	[GetSpellInfo(53138)] = L["Blood"], -- Abomination's Might
-	[GetSpellInfo(55610)] = L["Frost"], -- Imp. Icy Talons
+	[safeSpellName(49222)] = L["Unholy"], -- Bone Shield
+	[safeSpellName(49016)] = L["Blood"], -- Hysteria
+	[safeSpellName(53138)] = L["Blood"], -- Abomination's Might
+	[safeSpellName(55610)] = L["Frost"], -- Imp. Icy Talons
 	-- MAGE
-	[GetSpellInfo(43039)] = L["Frost"], -- Ice Barrier
-	[GetSpellInfo(74396)] = L["Frost"], -- Fingers of Frost
-	[GetSpellInfo(57761)] = L["Frost"], -- Fireball!
-	[GetSpellInfo(11129)] = L["Fire"], -- Combustion
-	[GetSpellInfo(64346)] = L["Fire"], -- Fiery Payback
-	[GetSpellInfo(48108)] = L["Fire"], -- Hot Streak
-	[GetSpellInfo(54741)] = L["Fire"], -- Firestarter
-	[GetSpellInfo(55360)] = L["Fire"], -- Living Bomb
-	[GetSpellInfo(31583)] = L["Arcane"], -- Arcane Empowerment
-	[GetSpellInfo(44413)] = L["Arcane"], -- Incanter's Absorption
+	[safeSpellName(43039)] = L["Frost"], -- Ice Barrier
+	[safeSpellName(74396)] = L["Frost"], -- Fingers of Frost
+	[safeSpellName(57761)] = L["Frost"], -- Fireball!
+	[safeSpellName(11129)] = L["Fire"], -- Combustion
+	[safeSpellName(64346)] = L["Fire"], -- Fiery Payback
+	[safeSpellName(48108)] = L["Fire"], -- Hot Streak
+	[safeSpellName(54741)] = L["Fire"], -- Firestarter
+	[safeSpellName(55360)] = L["Fire"], -- Living Bomb
+	[safeSpellName(31583)] = L["Arcane"], -- Arcane Empowerment
+	[safeSpellName(44413)] = L["Arcane"], -- Incanter's Absorption
 	-- WARLOCK
-	[GetSpellInfo(30302)] = L["Destruction"], -- Nether Protection
-	[GetSpellInfo(63244)] = L["Destruction"], -- Pyroclasm
-	[GetSpellInfo(54277)] = L["Destruction"], -- Backdraft
-	[GetSpellInfo(47283)] = L["Destruction"], -- Empowered Imp
-	[GetSpellInfo(34936)] = L["Destruction"], -- Backlash
-	[GetSpellInfo(47193)] = L["Demonology"], -- Demonic Empowerment
-	[GetSpellInfo(64371)] = L["Affliction"], -- Eradication
+	[safeSpellName(30302)] = L["Destruction"], -- Nether Protection
+	[safeSpellName(63244)] = L["Destruction"], -- Pyroclasm
+	[safeSpellName(54277)] = L["Destruction"], -- Backdraft
+	[safeSpellName(47283)] = L["Destruction"], -- Empowered Imp
+	[safeSpellName(34936)] = L["Destruction"], -- Backlash
+	[safeSpellName(47193)] = L["Demonology"], -- Demonic Empowerment
+	[safeSpellName(64371)] = L["Affliction"], -- Eradication
 	-- SHAMAN
-	[GetSpellInfo(57663)] = L["Elemental"], -- Totem of Wrath
-	[GetSpellInfo(65264)] = L["Elemental"], -- Lava Flows
-	[GetSpellInfo(51470)] = L["Elemental"], -- Elemental Oath
-	[GetSpellInfo(52179)] = L["Elemental"], -- Astral Shift
-	[GetSpellInfo(49284)] = L["Restoration"], -- Earth Shield
-	[GetSpellInfo(53390)] = L["Restoration"], -- Tidal Waves
-	[GetSpellInfo(30809)] = L["Enhancement"], -- Unleashed Rage
-	[GetSpellInfo(53817)] = L["Enhancement"], -- Maelstrom Weapon
-	[GetSpellInfo(63685)] = L["Enhancement"], -- Freeze (Frozen Power)
+	[safeSpellName(57663)] = L["Elemental"], -- Totem of Wrath
+	[safeSpellName(65264)] = L["Elemental"], -- Lava Flows
+	[safeSpellName(51470)] = L["Elemental"], -- Elemental Oath
+	[safeSpellName(52179)] = L["Elemental"], -- Astral Shift
+	[safeSpellName(49284)] = L["Restoration"], -- Earth Shield
+	[safeSpellName(53390)] = L["Restoration"], -- Tidal Waves
+	[safeSpellName(30809)] = L["Enhancement"], -- Unleashed Rage
+	[safeSpellName(53817)] = L["Enhancement"], -- Maelstrom Weapon
+	[safeSpellName(63685)] = L["Enhancement"], -- Freeze (Frozen Power)
 	-- HUNTER
-	[GetSpellInfo(20895)] = L["Beast Mastery"], -- Spirit Bond
-	[GetSpellInfo(34471)] = L["Beast Mastery"], -- The Beast Within
-	[GetSpellInfo(75447)] = L["Beast Mastery"], -- Ferocious Inspiration
-	[GetSpellInfo(19506)] = L["Marksmanship"], -- Trueshot Aura
-	[GetSpellInfo(64420)] = L["Survival"], -- Sniper Training
+	[safeSpellName(20895)] = L["Beast Mastery"], -- Spirit Bond
+	[safeSpellName(34471)] = L["Beast Mastery"], -- The Beast Within
+	[safeSpellName(75447)] = L["Beast Mastery"], -- Ferocious Inspiration
+	[safeSpellName(19506)] = L["Marksmanship"], -- Trueshot Aura
+	[safeSpellName(64420)] = L["Survival"], -- Sniper Training
 	-- DRUID
-	[GetSpellInfo(24932)] = L["Feral"], -- Leader of the Pack
-	[GetSpellInfo(16975)] = L["Feral"], -- Predatory Strikes
-	[GetSpellInfo(50334) .. " Feral"] = L["Feral"], -- Berserk
-	[GetSpellInfo(24907)] = L["Balance"], -- Moonkin Aura
-	[GetSpellInfo(24858)] = L["Balance"], -- Moonkin Form
-	[GetSpellInfo(48504)] = L["Restoration"], -- Living Seed
-	[GetSpellInfo(45283)] = L["Restoration"], -- Natural Perfection
-	[GetSpellInfo(53251)] = L["Restoration"], -- Wild Growth
-	[GetSpellInfo(16188)] = L["Restoration"], -- Nature's Swiftness
-	[GetSpellInfo(33891)] = L["Restoration"], -- Tree of Life
+	[safeSpellName(24932)] = L["Feral"], -- Leader of the Pack
+	[safeSpellName(16975)] = L["Feral"], -- Predatory Strikes
+	[safeSpellName(50334) .. " Feral"] = L["Feral"], -- Berserk
+	[safeSpellName(24907)] = L["Balance"], -- Moonkin Aura
+	[safeSpellName(24858)] = L["Balance"], -- Moonkin Form
+	[safeSpellName(48504)] = L["Restoration"], -- Living Seed
+	[safeSpellName(45283)] = L["Restoration"], -- Natural Perfection
+	[safeSpellName(53251)] = L["Restoration"], -- Wild Growth
+	[safeSpellName(16188)] = L["Restoration"], -- Nature's Swiftness
+	[safeSpellName(33891)] = L["Restoration"], -- Tree of Life
 }
 function Gladdy:GetSpecBuffs()
 	return specBuffs
@@ -106,81 +110,81 @@ end
 
 local specSpells = {
 	-- WARRIOR
-	[GetSpellInfo(47486)] = L["Arms"], -- Mortal Strike
-	[GetSpellInfo(46924)] = L["Arms"], -- Bladestorm
-	[GetSpellInfo(23881)] = L["Fury"], -- Bloodthirst
-	[GetSpellInfo(12809)] = L["Protection"], -- Concussion Blow
-	[GetSpellInfo(47498)] = L["Protection"], -- Devastate
-	[GetSpellInfo(46968)] = L["Protection"], -- Shockwave
-	[GetSpellInfo(50720)] = L["Protection"], -- Vigilance
+	[safeSpellName(47486)] = L["Arms"], -- Mortal Strike
+	[safeSpellName(46924)] = L["Arms"], -- Bladestorm
+	[safeSpellName(23881)] = L["Fury"], -- Bloodthirst
+	[safeSpellName(12809)] = L["Protection"], -- Concussion Blow
+	[safeSpellName(47498)] = L["Protection"], -- Devastate
+	[safeSpellName(46968)] = L["Protection"], -- Shockwave
+	[safeSpellName(50720)] = L["Protection"], -- Vigilance
 	-- PALADIN
-	[GetSpellInfo(48827)] = L["Protection"], -- Avenger's Shield
-	[GetSpellInfo(48825)] = L["Holy"], -- Holy Shock
-	[GetSpellInfo(53563)] = L["Holy"], -- Beacon of Light
-	[GetSpellInfo(35395)] = L["Retribution"], -- Crusader Strike
-	[GetSpellInfo(66006)] = L["Retribution"], -- Divine Storm
-	[GetSpellInfo(20066)] = L["Retribution"], -- Repentance
+	[safeSpellName(48827)] = L["Protection"], -- Avenger's Shield
+	[safeSpellName(48825)] = L["Holy"], -- Holy Shock
+	[safeSpellName(53563)] = L["Holy"], -- Beacon of Light
+	[safeSpellName(35395)] = L["Retribution"], -- Crusader Strike
+	[safeSpellName(66006)] = L["Retribution"], -- Divine Storm
+	[safeSpellName(20066)] = L["Retribution"], -- Repentance
 	-- ROGUE
-	[GetSpellInfo(48666)] = L["Assassination"], -- Mutilate
-	[GetSpellInfo(14177)] = L["Assassination"], -- Cold Blood
-	[GetSpellInfo(51690)] = L["Combat"], -- Killing Spree
-	[GetSpellInfo(13877)] = L["Combat"], -- Blade Flurry
-	[GetSpellInfo(13750)] = L["Combat"], -- Adrenaline Rush
-	[GetSpellInfo(36554)] = L["Subtlety"], -- Shadowstep
-	[GetSpellInfo(48660)] = L["Subtlety"], -- Hemorrhage
-	[GetSpellInfo(51713)] = L["Subtlety"], -- Shadow Dance
+	[safeSpellName(48666)] = L["Assassination"], -- Mutilate
+	[safeSpellName(14177)] = L["Assassination"], -- Cold Blood
+	[safeSpellName(51690)] = L["Combat"], -- Killing Spree
+	[safeSpellName(13877)] = L["Combat"], -- Blade Flurry
+	[safeSpellName(13750)] = L["Combat"], -- Adrenaline Rush
+	[safeSpellName(36554)] = L["Subtlety"], -- Shadowstep
+	[safeSpellName(48660)] = L["Subtlety"], -- Hemorrhage
+	[safeSpellName(51713)] = L["Subtlety"], -- Shadow Dance
 	-- PRIEST
-	[GetSpellInfo(53007)] = L["Discipline"], -- Penance
-	[GetSpellInfo(10060)] = L["Discipline"], -- Power Infusion
-	[GetSpellInfo(33206)] = L["Discipline"], -- Pain Suppression
-	[GetSpellInfo(34861)] = L["Holy"], -- Circle of Healing
-	[GetSpellInfo(15487)] = L["Shadow"], -- Silence
-	[GetSpellInfo(48160)] = L["Shadow"], -- Vampiric Touch
+	[safeSpellName(53007)] = L["Discipline"], -- Penance
+	[safeSpellName(10060)] = L["Discipline"], -- Power Infusion
+	[safeSpellName(33206)] = L["Discipline"], -- Pain Suppression
+	[safeSpellName(34861)] = L["Holy"], -- Circle of Healing
+	[safeSpellName(15487)] = L["Shadow"], -- Silence
+	[safeSpellName(48160)] = L["Shadow"], -- Vampiric Touch
 	-- DEATHKNIGHT
-	[GetSpellInfo(55262)] = L["Blood"], -- Heart Strike
-	[GetSpellInfo(49203)] = L["Frost"], -- Hungering Cold
-	[GetSpellInfo(55268)] = L["Frost"], -- Frost Strike
-	[GetSpellInfo(51411)] = L["Frost"], -- Howling Blast
-	[GetSpellInfo(55271)] = L["Unholy"], -- Scourge Strike
+	[safeSpellName(55262)] = L["Blood"], -- Heart Strike
+	[safeSpellName(49203)] = L["Frost"], -- Hungering Cold
+	[safeSpellName(55268)] = L["Frost"], -- Frost Strike
+	[safeSpellName(51411)] = L["Frost"], -- Howling Blast
+	[safeSpellName(55271)] = L["Unholy"], -- Scourge Strike
 	-- MAGE
-	[GetSpellInfo(44781)] = L["Arcane"], -- Arcane Barrage
-	[GetSpellInfo(55360)] = L["Fire"], -- Living Bomb
-	[GetSpellInfo(42950)] = L["Fire"], -- Dragon's Breath
-	[GetSpellInfo(42945)] = L["Fire"], -- Blast Wave
-	[GetSpellInfo(44572)] = L["Frost"], -- Deep Freeze
+	[safeSpellName(44781)] = L["Arcane"], -- Arcane Barrage
+	[safeSpellName(55360)] = L["Fire"], -- Living Bomb
+	[safeSpellName(42950)] = L["Fire"], -- Dragon's Breath
+	[safeSpellName(42945)] = L["Fire"], -- Blast Wave
+	[safeSpellName(44572)] = L["Frost"], -- Deep Freeze
 	-- WARLOCK
-	[GetSpellInfo(59164)] = L["Affliction"], -- Haunt
-	[GetSpellInfo(47843)] = L["Affliction"], -- Unstable Affliction
-	[GetSpellInfo(59672)] = L["Demonology"], -- Metamorphosis
-	[GetSpellInfo(47193)] = L["Demonology"], -- Demonic Empowerment
-	[GetSpellInfo(47996) .. " Felguard"] = L["Demonology"], -- Intercept Felguard
-	[GetSpellInfo(59172)] = L["Destruction"], -- Chaos Bolt
-	[GetSpellInfo(47847)] = L["Destruction"], -- Shadowfury
+	[safeSpellName(59164)] = L["Affliction"], -- Haunt
+	[safeSpellName(47843)] = L["Affliction"], -- Unstable Affliction
+	[safeSpellName(59672)] = L["Demonology"], -- Metamorphosis
+	[safeSpellName(47193)] = L["Demonology"], -- Demonic Empowerment
+	[safeSpellName(47996) .. " Felguard"] = L["Demonology"], -- Intercept Felguard
+	[safeSpellName(59172)] = L["Destruction"], -- Chaos Bolt
+	[safeSpellName(47847)] = L["Destruction"], -- Shadowfury
 	-- SHAMAN
-	[GetSpellInfo(59159)] = L["Elemental"], -- Thunderstorm
-	[GetSpellInfo(16166)] = L["Elemental"], -- Elemental Mastery
-	[GetSpellInfo(51533)] = L["Enhancement"], -- Feral Spirit
-	[GetSpellInfo(30823)] = L["Enhancement"], -- Shamanistic Rage
-	[GetSpellInfo(17364)] = L["Enhancement"], -- Stormstrike
-	[GetSpellInfo(61301)] = L["Restoration"], -- Riptide
-	[GetSpellInfo(51886)] = L["Restoration"], -- Cleanse Spirit
+	[safeSpellName(59159)] = L["Elemental"], -- Thunderstorm
+	[safeSpellName(16166)] = L["Elemental"], -- Elemental Mastery
+	[safeSpellName(51533)] = L["Enhancement"], -- Feral Spirit
+	[safeSpellName(30823)] = L["Enhancement"], -- Shamanistic Rage
+	[safeSpellName(17364)] = L["Enhancement"], -- Stormstrike
+	[safeSpellName(61301)] = L["Restoration"], -- Riptide
+	[safeSpellName(51886)] = L["Restoration"], -- Cleanse Spirit
 	-- HUNTER
-	[GetSpellInfo(19577)] = L["Beast Mastery"], -- Intimidation
-	[GetSpellInfo(34490)] = L["Marksmanship"], -- Silencing Shot
-	[GetSpellInfo(53209)] = L["Marksmanship"], -- Chimera Shot
-	[GetSpellInfo(60053)] = L["Survival"], -- Explosive Shot
-	[GetSpellInfo(49012)] = L["Survival"], -- Wyvern Sting
+	[safeSpellName(19577)] = L["Beast Mastery"], -- Intimidation
+	[safeSpellName(34490)] = L["Marksmanship"], -- Silencing Shot
+	[safeSpellName(53209)] = L["Marksmanship"], -- Chimera Shot
+	[safeSpellName(60053)] = L["Survival"], -- Explosive Shot
+	[safeSpellName(49012)] = L["Survival"], -- Wyvern Sting
 	-- DRUID
-	[GetSpellInfo(53201)] = L["Balance"], -- Starfall
-	[GetSpellInfo(61384)] = L["Balance"], -- Typhoon
-	[GetSpellInfo(24858)] = L["Balance"], -- Moonkin Form
-	[GetSpellInfo(48566)] = L["Feral"], -- Mangle (Cat)
-	[GetSpellInfo(48564)] = L["Feral"], -- Mangle (Bear)
-	[GetSpellInfo(50334) .. " Feral"] = L["Feral"], -- Berserk
-	[GetSpellInfo(18562)] = L["Restoration"], -- Swiftmend
-	[GetSpellInfo(17116)] = L["Restoration"], -- Nature's Swiftness
-	[GetSpellInfo(33891)] = L["Restoration"], -- Tree of Life
-	[GetSpellInfo(53251)] = L["Restoration"], -- Wild Growth
+	[safeSpellName(53201)] = L["Balance"], -- Starfall
+	[safeSpellName(61384)] = L["Balance"], -- Typhoon
+	[safeSpellName(24858)] = L["Balance"], -- Moonkin Form
+	[safeSpellName(48566)] = L["Feral"], -- Mangle (Cat)
+	[safeSpellName(48564)] = L["Feral"], -- Mangle (Bear)
+	[safeSpellName(50334) .. " Feral"] = L["Feral"], -- Berserk
+	[safeSpellName(18562)] = L["Restoration"], -- Swiftmend
+	[safeSpellName(17116)] = L["Restoration"], -- Nature's Swiftness
+	[safeSpellName(33891)] = L["Restoration"], -- Tree of Life
+	[safeSpellName(53251)] = L["Restoration"], -- Wild Growth
 }
 function Gladdy:GetSpecSpells()
 	return specSpells
@@ -197,538 +201,538 @@ end
 
 local importantAuras = {
 	--- Crowd control
-    [GetSpellInfo(33786)] = {  -- Cyclone
+    [safeSpellName(33786)] = {  -- Cyclone
         track = AURA_TYPE_DEBUFF,
         priority = 40,
         spellID = 33786,
     },
-	[GetSpellInfo(18658)] = { -- Hibernate
+	[safeSpellName(18658)] = { -- Hibernate
 		track = AURA_TYPE_DEBUFF,
 		priority = 40,
 		spellID = 18658,
 	},
-	[GetSpellInfo(14309)] = { -- Freezing Trap Effect
+	[safeSpellName(14309)] = { -- Freezing Trap Effect
 		track = AURA_TYPE_DEBUFF,
 		priority = 40,
 		spellID = 14309,
 	},
-	[GetSpellInfo(60210)] = { -- Freezing arrow effect
+	[safeSpellName(60210)] = { -- Freezing arrow effect
 		track = AURA_TYPE_DEBUFF,
 		priority = 40,
 		spellID = 60210,
 	},
-	[GetSpellInfo(6770)] = { -- Sap
+	[safeSpellName(6770)] = { -- Sap
 		track = AURA_TYPE_DEBUFF,
 		priority = 40,
 		spellID = 6770,
 	},
-	[GetSpellInfo(2094)] = { -- Blind
+	[safeSpellName(2094)] = { -- Blind
 		track = AURA_TYPE_DEBUFF,
 		priority = 40,
 		spellID = 2094,
 	},
-	[GetSpellInfo(5782)] = { -- Fear
+	[safeSpellName(5782)] = { -- Fear
 		track = AURA_TYPE_DEBUFF,
 		priority = 40,
 		spellID = 5782,
 	},
-	[GetSpellInfo(47860)] = { -- Death Coil Warlock
+	[safeSpellName(47860)] = { -- Death Coil Warlock
 		track = AURA_TYPE_DEBUFF,
 		priority = 40,
 		spellID = 47860,
 	},
-	[GetSpellInfo(6358)] = { -- Seduction
+	[safeSpellName(6358)] = { -- Seduction
 		track = AURA_TYPE_DEBUFF,
 		priority = 40,
 		spellID = 6358,
 	},
-	[GetSpellInfo(5484)] = { -- Howl of Terror
+	[safeSpellName(5484)] = { -- Howl of Terror
 		track = AURA_TYPE_DEBUFF,
 		priority = 40,
 		spellID = 5484,
 	},
-	[GetSpellInfo(5246)] = { -- Intimidating Shout
+	[safeSpellName(5246)] = { -- Intimidating Shout
 		track = AURA_TYPE_DEBUFF,
 		priority = 40,
 		spellID = 5246,
 	},
-	[GetSpellInfo(8122)] = { -- Psychic Scream
+	[safeSpellName(8122)] = { -- Psychic Scream
 		track = AURA_TYPE_DEBUFF,
 		priority = 40,
 		spellID = 8122,
 	},
-	[GetSpellInfo(64044)] = { -- Psychic Horror
+	[safeSpellName(64044)] = { -- Psychic Horror
 		track = AURA_TYPE_DEBUFF,
 		priority = 40,
 		spellID = 64044,
 	},
-	[GetSpellInfo(12826)] = { -- Polymorph
+	[safeSpellName(12826)] = { -- Polymorph
 		track = AURA_TYPE_DEBUFF,
 		priority = 40,
 		spellID = 12826,
 		texture = select(3, GetSpellInfo(12826)),
 	},
-	[GetSpellInfo(51514)] = { -- Hex
+	[safeSpellName(51514)] = { -- Hex
 		track = AURA_TYPE_DEBUFF,
 		priority = 40,
 		spellID = 51514,
 	},
-	[GetSpellInfo(18647)] = { -- Banish
+	[safeSpellName(18647)] = { -- Banish
 		track = AURA_TYPE_DEBUFF,
 		priority = 40,
 		spellID = 18647,
 	},
-	[GetSpellInfo(605)] = { -- Mind Control
+	[safeSpellName(605)] = { -- Mind Control
 		track = AURA_TYPE_DEBUFF,
 		priority = 40,
 		spellID = 605,
 	},
-	[GetSpellInfo(14327)] = { -- Scare Beast
+	[safeSpellName(14327)] = { -- Scare Beast
 		track = AURA_TYPE_DEBUFF,
 		priority = 40,
 		spellID = 14327,
 	},
 
 	-- Entangling Roots
-	[GetSpellInfo(26989)] = {
+	[safeSpellName(26989)] = {
 		track = AURA_TYPE_DEBUFF,
 		priority = 30,
 		spellID = 26989,
 	},
-	[select(1, GetSpellInfo(27010)) .. " " .. select(1, GetSpellInfo(16689))] = {
+	[safeSpellName(27010) .. " " .. safeSpellName(16689)] = {
 		track = AURA_TYPE_DEBUFF,
 		priority = 30,
 		spellID = 27010,
-		altName = select(1, GetSpellInfo(27010)) .. " " .. select(1, GetSpellInfo(16689)),
+		altName = safeSpellName(27010) .. " " .. safeSpellName(16689),
 	},
-	[GetSpellInfo(42917)] = { -- Frost Nova
+	[safeSpellName(42917)] = { -- Frost Nova
 		track = AURA_TYPE_DEBUFF,
 		priority = 30,
 		spellID = 42917,
 	},
-	[GetSpellInfo(33395)] = { -- Freeze (Water Elemental)
+	[safeSpellName(33395)] = { -- Freeze (Water Elemental)
 		track = AURA_TYPE_DEBUFF,
 		priority = 30,
 		spellID = 33395,
 	},
-	[GetSpellInfo(55080)] = { -- Shattered Barrier
+	[safeSpellName(55080)] = { -- Shattered Barrier
 		track = AURA_TYPE_DEBUFF,
 		priority = 30,
 		spellID = 55080,
 	},
-	[GetSpellInfo(16979)] = { -- Feral Charge
+	[safeSpellName(16979)] = { -- Feral Charge
 		track = AURA_TYPE_DEBUFF,
 		priority = 30,
 		spellID = 16979,
 	},
-	[GetSpellInfo(23694)] = { -- Improved Hamstring
+	[safeSpellName(23694)] = { -- Improved Hamstring
 		track = AURA_TYPE_DEBUFF,
 		priority = 30,
 		spellID = 23694,
 	},
-	[GetSpellInfo(4167)] = { -- Web (Hunter Pet)
+	[safeSpellName(4167)] = { -- Web (Hunter Pet)
 		track = AURA_TYPE_DEBUFF,
 		priority = 30,
 		spellID = 4167,
 	},
-	[GetSpellInfo(47168)] = { -- Improved Wingclip
+	[safeSpellName(47168)] = { -- Improved Wingclip
 		track = AURA_TYPE_DEBUFF,
 		priority = 30,
 		spellID = 47168,
 	},
 
 	--- Stuns and incapacitates
-	[GetSpellInfo(8983)] = { -- Bash
+	[safeSpellName(8983)] = { -- Bash
 		track = AURA_TYPE_DEBUFF,
 		priority = 40,
 		spellID = 8983,
 	},
-	[GetSpellInfo(1833)] = { -- Cheap Shot
+	[safeSpellName(1833)] = { -- Cheap Shot
 		track = AURA_TYPE_DEBUFF,
 		priority = 40,
 		spellID = 1833,
 	},
-	[GetSpellInfo(8643)] = { -- Kidney Shot
+	[safeSpellName(8643)] = { -- Kidney Shot
 		track = AURA_TYPE_DEBUFF,
 		priority = 40,
 		spellID = 8643,
 	},
-	[GetSpellInfo(1776)] = { -- Gouge
+	[safeSpellName(1776)] = { -- Gouge
 		track = AURA_TYPE_DEBUFF,
 		priority = 40,
 		spellID = 1776,
 	},
-	[GetSpellInfo(44572)] = { -- Deep Freeze
+	[safeSpellName(44572)] = { -- Deep Freeze
 		track = AURA_TYPE_DEBUFF,
 		priority = 40,
 		spellID = 44572,
 	},
-	[GetSpellInfo(49012)] = { -- Wyvern Sting
+	[safeSpellName(49012)] = { -- Wyvern Sting
 		track = AURA_TYPE_DEBUFF,
 		priority = 40,
 		spellID = 49012,
 	},
-	[GetSpellInfo(19503)] = { -- Scatter Shot
+	[safeSpellName(19503)] = { -- Scatter Shot
 		track = AURA_TYPE_DEBUFF,
 		priority = 40,
 		spellID = 19503,
 	},
-	[GetSpellInfo(49803)] = { -- Pounce
+	[safeSpellName(49803)] = { -- Pounce
 		track = AURA_TYPE_DEBUFF,
 		priority = 40,
 		spellID = 49803,
 	},
-	[GetSpellInfo(49802)] = { -- Maim
+	[safeSpellName(49802)] = { -- Maim
 		track = AURA_TYPE_DEBUFF,
 		priority = 40,
 		spellID = 49802,
 	},
-	[GetSpellInfo(10308)] = { -- Hammer of Justice
+	[safeSpellName(10308)] = { -- Hammer of Justice
 		track = AURA_TYPE_DEBUFF,
 		priority = 40,
 		spellID = 10308,
 	},
-	[GetSpellInfo(20066)] = { -- Repentance
+	[safeSpellName(20066)] = { -- Repentance
 		track = AURA_TYPE_DEBUFF,
 		priority = 40,
 		spellID = 20066,
 	},
-	[GetSpellInfo(46968)] = { -- Shockwave
+	[safeSpellName(46968)] = { -- Shockwave
 		track = AURA_TYPE_DEBUFF,
 		priority = 40,
 		spellID = 46968,
 	},
-	[GetSpellInfo(49203)] = { -- Hungering Cold
+	[safeSpellName(49203)] = { -- Hungering Cold
 		track = AURA_TYPE_DEBUFF,
 		priority = 40,
 		spellID = 49203,
 	},
-	[GetSpellInfo(47481)] = { -- Gnaw (dk pet stun)
+	[safeSpellName(47481)] = { -- Gnaw (dk pet stun)
 		track = AURA_TYPE_DEBUFF,
 		priority = 40,
 		spellID = 47481,
 	},
-	[GetSpellInfo(47847)] = { -- Shadowfury Stun
+	[safeSpellName(47847)] = { -- Shadowfury Stun
 		track = AURA_TYPE_DEBUFF,
 		priority = 40,
 		spellID = 47847,
 	},
-	[GetSpellInfo(16922)] = { -- Imp Starfire Stun
+	[safeSpellName(16922)] = { -- Imp Starfire Stun
 		track = AURA_TYPE_DEBUFF,
 		priority = 40,
 		spellID = 16922,
 	},
-	[GetSpellInfo(5530)] = { -- Mace Stun Effect
+	[safeSpellName(5530)] = { -- Mace Stun Effect
 		track = AURA_TYPE_DEBUFF,
 		priority = 40,
 		texture = select(3, GetSpellInfo(12284)),
 		spellID = 5530,
 	},
-	[GetSpellInfo(20549)] = { -- War Stomp
+	[safeSpellName(20549)] = { -- War Stomp
 		track = AURA_TYPE_DEBUFF,
 		priority = 40,
 		spellID = 20549,
 	},
-	[GetSpellInfo(7922)] = { -- Charge Stun
+	[safeSpellName(7922)] = { -- Charge Stun
 		track = AURA_TYPE_DEBUFF,
 		priority = 40,
 		spellID = 7922,
 		texture = select(3, GetSpellInfo(100))
 	},
-	[GetSpellInfo(25274)] = { -- Intercept Stun
+	[safeSpellName(25274)] = { -- Intercept Stun
 		track = AURA_TYPE_DEBUFF,
 		priority = 40,
 		spellID = 25274,
 		texture = select(3, GetSpellInfo(25272))
 	},
-	[GetSpellInfo(12809)] = { -- Concussion Blow
+	[safeSpellName(12809)] = { -- Concussion Blow
 		track = AURA_TYPE_DEBUFF,
 		priority = 40,
 		spellID = 12809,
 	},
-	[GetSpellInfo(12355)] = { -- Impact
+	[safeSpellName(12355)] = { -- Impact
 		track = AURA_TYPE_DEBUFF,
 		priority = 40,
 		spellID = 12355,
 	},
-	[GetSpellInfo(19577)] = {-- Intimidation
+	[safeSpellName(19577)] = {-- Intimidation
 		track = AURA_TYPE_DEBUFF,
 		priority = 40,
 		spellID = 19577,
 	},
-	[GetSpellInfo(31661)] = { -- Dragon's Breath
+	[safeSpellName(31661)] = { -- Dragon's Breath
 		track = AURA_TYPE_DEBUFF,
 		priority = 40,
 		spellID = 31661,
 	},
-	[GetSpellInfo(10955)] = { -- Shackle Undead
+	[safeSpellName(10955)] = { -- Shackle Undead
 		track = AURA_TYPE_DEBUFF,
 		priority = 40,
 		spellID = 10955,
 	},
 
 	--- Silences
-	[GetSpellInfo(18469)] = { -- Improved Counterspell
+	[safeSpellName(18469)] = { -- Improved Counterspell
 		track = AURA_TYPE_DEBUFF,
 		priority = 20,
 		spellID = 18469,
 	},
-	[GetSpellInfo(15487)] = { -- Silence
+	[safeSpellName(15487)] = { -- Silence
 		track = AURA_TYPE_DEBUFF,
 		priority = 20,
 		spellID = 15487,
 	},
-	[GetSpellInfo(34490)] = { -- Silencing Shot
+	[safeSpellName(34490)] = { -- Silencing Shot
 		track = AURA_TYPE_DEBUFF,
 		priority = 20,
 		spellID = 34490,
 	},
-	[GetSpellInfo(18425)] = { -- Improved Kick
+	[safeSpellName(18425)] = { -- Improved Kick
 		track = AURA_TYPE_DEBUFF,
 		priority = 20,
 		spellID = 18425,
 	},
-	[GetSpellInfo(49916)] = { -- Strangulate
+	[safeSpellName(49916)] = { -- Strangulate
 		track = AURA_TYPE_DEBUFF,
 		priority = 20,
 		spellID = 49916,
 	},
-	[GetSpellInfo(74347)] = { -- Silenced - Gag Order
+	[safeSpellName(74347)] = { -- Silenced - Gag Order
 		track = AURA_TYPE_DEBUFF,
 		priority = 20,
 		spellID = 74347,
 	},
-	[GetSpellInfo(63529)] = { -- Silenced - Shield of the Templar
+	[safeSpellName(63529)] = { -- Silenced - Shield of the Templar
 		track = AURA_TYPE_DEBUFF,
 		priority = 20,
 		spellID = 63529,
 	},
-	[select(1, GetSpellInfo(31117)) .. " Silence"] = { -- Unstable Affliction Silence (GetSpellInfo returns "Unstable Affliction")
+	[safeSpellName(31117) .. " Silence"] = { -- Unstable Affliction Silence (GetSpellInfo returns "Unstable Affliction")
 		track = AURA_TYPE_DEBUFF,
-		altName = select(1, GetSpellInfo(31117)) .. " Silence",
+		altName = safeSpellName(31117) .. " Silence",
 		priority = 20,
 		spellID = 31117,
 	},
-	[GetSpellInfo(24259)] = { -- Spell Lock (Felhunter)
+	[safeSpellName(24259)] = { -- Spell Lock (Felhunter)
 		track = AURA_TYPE_DEBUFF,
 		priority = 20,
 		spellID = 24259,
 	},
 
-	[GetSpellInfo(1330)] = { -- Garrote - Silence
+	[safeSpellName(1330)] = { -- Garrote - Silence
 		track = AURA_TYPE_DEBUFF,
 		priority = 20,
 		spellID = 1330,
 	},
 
 	--- Disarms
-	[GetSpellInfo(676)] = { -- Disarm
+	[safeSpellName(676)] = { -- Disarm
 		track = AURA_TYPE_DEBUFF,
 		priority = 20,
 		spellID = 676,
 	},
-	[GetSpellInfo(51722)] = { -- Dismantle
+	[safeSpellName(51722)] = { -- Dismantle
 		track = AURA_TYPE_DEBUFF,
 		priority = 20,
 		spellID = 51722,
 	},
-	[GetSpellInfo(53359)] = { -- Chimera Shot - Scorpid
+	[safeSpellName(53359)] = { -- Chimera Shot - Scorpid
 		track = AURA_TYPE_DEBUFF,
 		priority = 20,
 		spellID = 53359,
 	},
-	[GetSpellInfo(64058)] = { -- Psychic Horror Disarm
+	[safeSpellName(64058)] = { -- Psychic Horror Disarm
 		track = AURA_TYPE_DEBUFF,
 		priority = 20,
 		spellID = 64058,
 	},
 
 	--- Buffs
-	[GetSpellInfo(1022)] = { -- Hand of Protection
+	[safeSpellName(1022)] = { -- Hand of Protection
 		track = AURA_TYPE_BUFF,
 		priority = 20,
 		spellID = 1022,
 	},
-	[GetSpellInfo(1044)] = { -- Hand of Freedom
+	[safeSpellName(1044)] = { -- Hand of Freedom
 		track = AURA_TYPE_BUFF,
 		priority = 20,
 		spellID = 1044,
 	},
-	[GetSpellInfo(6940)] = { -- Hand of Sacrifice
+	[safeSpellName(6940)] = { -- Hand of Sacrifice
 		track = AURA_TYPE_BUFF,
 		priority = 20,
 		spellID = 6940,
 	},
-	[GetSpellInfo(64205)] = { -- Divine Sacrifice
+	[safeSpellName(64205)] = { -- Divine Sacrifice
 		track = AURA_TYPE_BUFF,
 		priority = 20,
 		spellID = 64205,
 	},
-	[GetSpellInfo(53271)] = { -- Master's Call (Hunter Pet Hand of Freedom)
+	[safeSpellName(53271)] = { -- Master's Call (Hunter Pet Hand of Freedom)
 		track = AURA_TYPE_BUFF,
 		priority = 20,
 		spellID = 53271,
 	},
-	[GetSpellInfo(2825)] = { -- Bloodlust
+	[safeSpellName(2825)] = { -- Bloodlust
 		track = AURA_TYPE_BUFF,
 		priority = 9,
 		spellID = 2825,
 	},
-	[GetSpellInfo(32182)] = { -- Heroism
+	[safeSpellName(32182)] = { -- Heroism
 		track = AURA_TYPE_BUFF,
 		priority = 20,
 		spellID = 32182,
 	},
-	[GetSpellInfo(33206)] = { -- Pain Suppression
+	[safeSpellName(33206)] = { -- Pain Suppression
 		track = AURA_TYPE_BUFF,
 		priority = 20,
 		spellID = 33206,
 	},
-	[GetSpellInfo(29166)] = { -- Innervate
+	[safeSpellName(29166)] = { -- Innervate
 		track = AURA_TYPE_BUFF,
 		priority = 20,
 		spellID = 29166,
 	},
-	[GetSpellInfo(18708)] = { -- Fel Domination
+	[safeSpellName(18708)] = { -- Fel Domination
 		track = AURA_TYPE_BUFF,
 		priority = 20,
 		spellID = 18708,
 	},
-	[GetSpellInfo(54428)] = { -- Divine Plea
+	[safeSpellName(54428)] = { -- Divine Plea
 		track = AURA_TYPE_BUFF,
 		priority = 15,
 		spellID = 54428,
 	},
-	[GetSpellInfo(31821)] = { -- Aura mastery
+	[safeSpellName(31821)] = { -- Aura mastery
 		track = AURA_TYPE_BUFF,
 		priority = 21,
 		spellID = 31821,
 	},
-	[GetSpellInfo(51713)] = { -- Shadow Dance
+	[safeSpellName(51713)] = { -- Shadow Dance
 		track = AURA_TYPE_BUFF,
 		priority = 20,
 		spellID = 51713,
 	},
-	[GetSpellInfo(12292)] = { -- Death Wish
+	[safeSpellName(12292)] = { -- Death Wish
 		track = AURA_TYPE_BUFF,
 		priority = 15,
 		spellID = 12292,
 	},
-	[GetSpellInfo(23920)] = { -- Spell Reflection
+	[safeSpellName(23920)] = { -- Spell Reflection
 		track = AURA_TYPE_BUFF,
 		priority = 40,
 		spellID = 23920,
 	},
-	[GetSpellInfo(6346)] = {-- Fear Ward
+	[safeSpellName(6346)] = {-- Fear Ward
 		track = AURA_TYPE_BUFF,
 		priority = 9,
 		spellID = 6346,
 	},
-	[GetSpellInfo(50334) .. " Feral"] = {-- Berserk
+	[safeSpellName(50334) .. " Feral"] = {-- Berserk
 		track = AURA_TYPE_BUFF,
 		priority = 20,
 		spellID = 50334,
 	},
-	[GetSpellInfo(46924)] = { -- Bladestorm
+	[safeSpellName(46924)] = { -- Bladestorm
 		track = AURA_TYPE_BUFF,
 		priority = 20,
 		spellID = 46924,
 	},
 
 	--- Turtling abilities
-	[GetSpellInfo(871)] = { -- Shield Wall
+	[safeSpellName(871)] = { -- Shield Wall
 		track = AURA_TYPE_BUFF,
 		priority = 25,
 		spellID = 871,
 	},
-	[GetSpellInfo(48707)] = { -- Anti-Magic Shell
+	[safeSpellName(48707)] = { -- Anti-Magic Shell
 		track = AURA_TYPE_BUFF,
 		priority = 25,
 		spellID = 48707,
 	},
-	[GetSpellInfo(31224)] = { -- Cloak of Shadows
+	[safeSpellName(31224)] = { -- Cloak of Shadows
 		track = AURA_TYPE_BUFF,
 		priority = 25,
 		spellID = 31224,
 	},
-	[GetSpellInfo(19263)] = { -- Deterrence
+	[safeSpellName(19263)] = { -- Deterrence
 		track = AURA_TYPE_BUFF,
 		priority = 25,
 		spellID = 19263,
 	},
-	[GetSpellInfo(26669)] = { -- Evasion
+	[safeSpellName(26669)] = { -- Evasion
 		track = AURA_TYPE_BUFF,
 		priority = 10,
 		spellID = 26669,
 	},
 
 	--- Immunities
-	[GetSpellInfo(34471)] = { -- The Beast Within (CC Immune)
+	[safeSpellName(34471)] = { -- The Beast Within (CC Immune)
 		track = AURA_TYPE_BUFF,
 		priority = 20,
 		spellID = 34471,
 	},
-	[GetSpellInfo(45438)] = { -- Ice Block
+	[safeSpellName(45438)] = { -- Ice Block
 		track = AURA_TYPE_BUFF,
 		priority = 30,
 		spellID = 45438,
 	},
-	[GetSpellInfo(41425)] = { -- Hypothermia (Ice Block Immune
+	[safeSpellName(41425)] = { -- Hypothermia (Ice Block Immune
 		track = AURA_TYPE_DEBUFF,
 		priority = 8,
 		spellID = 41425,
 	},
-	[GetSpellInfo(642)] = { -- Divine Shield
+	[safeSpellName(642)] = { -- Divine Shield
 		track = AURA_TYPE_BUFF,
 		priority = 30,
 		spellID = 642,
 	},
-	[GetSpellInfo(18499)] = { -- Berserker Rage (Flee Immune)
+	[safeSpellName(18499)] = { -- Berserker Rage (Flee Immune)
 		track = AURA_TYPE_BUFF,
 		priority = 30,
 		spellID = 18499,
 	},
-	[GetSpellInfo(1719)] = { -- Recklessness (Flee Immune)
+	[safeSpellName(1719)] = { -- Recklessness (Flee Immune)
 		track = AURA_TYPE_BUFF,
 		priority = 30,
 		spellID = 1719,
 	},
-	[GetSpellInfo(48792)] = { -- Icebound Fortitude
+	[safeSpellName(48792)] = { -- Icebound Fortitude
 		track = AURA_TYPE_BUFF,
 		priority = 15,
 		spellID = 48792,
 	},
-	[GetSpellInfo(49039)] = { -- Lichborne
+	[safeSpellName(49039)] = { -- Lichborne
 		track = AURA_TYPE_BUFF,
 		priority = 15,
 		spellID = 49039,
 	},
 
 	--- Alt Stuff
-	[GetSpellInfo(34709)] = { -- Shadowsight Buff
+	[safeSpellName(34709)] = { -- Shadowsight Buff
 		track = AURA_TYPE_DEBUFF,
 		duration = 15,
 		priority = 9,
 		magic = true,
 		spellID = 34709,
 	},
-	[GetSpellInfo(50461)] = { -- ЗОНА АНТИМАГИИ ЫЫЫ
+	[safeSpellName(50461)] = { -- Anti-Magic Zone
 		track = AURA_TYPE_BUFF,
 		duration = 0,
 		priority = 15,
 		spellID = 50461,
 	},
-	[GetSpellInfo(8178)] = { -- Grounding Totem Effect
+	[safeSpellName(8178)] = { -- Grounding Totem Effect
 		track = AURA_TYPE_BUFF,
 		duration = 0,
 		priority = 15,
 		spellID = 8178
 	},
-	[GetSpellInfo(5024)] = { -- Flee (Skull of impending Doom) -- 5024
+	[safeSpellName(5024)] = { -- Flee (Skull of impending Doom) -- 5024
 		track = AURA_TYPE_BUFF,
 		priority = 15,
 		spellID = 5024,
-		altName = select(1, GetSpellInfo(5024)) .. " - " .. (select(1, GetItemInfo(4984)) or "Skull of Impending Doom"),
+		altName = safeSpellName(5024) .. " - " .. (select(1, GetItemInfo(4984)) or "Skull of Impending Doom"),
 	},
 }
 
@@ -737,14 +741,14 @@ function Gladdy:GetImportantAuras()
 end
 
 local interrupts = {
-	[GetSpellInfo(19675)] = { duration = 4, spellID = 19675, track = AURA_TYPE_DEBUFF, texture = select(3, GetSpellInfo(19675)), priority = 15 }, -- Feral Charge Effect (Druid)
-	[GetSpellInfo(2139)] = { duration = 8, spellID = 2139, track = AURA_TYPE_DEBUFF, texture = select(3, GetSpellInfo(2139)), priority = 15 }, -- Counterspell (Mage)
-	[GetSpellInfo(1766)] = { duration = 5, spellID = 1766, track = AURA_TYPE_DEBUFF, texture = select(3, GetSpellInfo(1766)), priority = 15 }, -- Kick (Rogue)
-	[GetSpellInfo(6552)] = { duration = 4, spellID = 6552, track = AURA_TYPE_DEBUFF, texture = select(3, GetSpellInfo(6552)), priority = 15 }, -- Pummel (Warrior)
-	[GetSpellInfo(72)] = { duration = 6, spellID = 72, track = AURA_TYPE_DEBUFF, texture = select(3, GetSpellInfo(72)), priority = 15 }, -- Shield Bash (Warrior)
-	[GetSpellInfo(57994)] = { duration = 2, spellID = 57994, track = AURA_TYPE_DEBUFF, texture = select(3, GetSpellInfo(57994)), priority = 15 }, -- Wind Shear (Shaman)
-	[GetSpellInfo(19244)] = { duration = 5, spellID = 19244, track = AURA_TYPE_DEBUFF, texture = select(3, GetSpellInfo(19244)), priority = 15 }, -- Spell Lock (Warlock
-	[GetSpellInfo(47528)] = { duration = 5, spellID = 47528, track = AURA_TYPE_DEBUFF, texture = select(3, GetSpellInfo(47528)), priority = 15 }, -- Mind Freeze (Deathknight)
+	[safeSpellName(19675)] = { duration = 4, spellID = 19675, track = AURA_TYPE_DEBUFF, texture = select(3, GetSpellInfo(19675)), priority = 15 }, -- Feral Charge Effect (Druid)
+	[safeSpellName(2139)] = { duration = 8, spellID = 2139, track = AURA_TYPE_DEBUFF, texture = select(3, GetSpellInfo(2139)), priority = 15 }, -- Counterspell (Mage)
+	[safeSpellName(1766)] = { duration = 5, spellID = 1766, track = AURA_TYPE_DEBUFF, texture = select(3, GetSpellInfo(1766)), priority = 15 }, -- Kick (Rogue)
+	[safeSpellName(6552)] = { duration = 4, spellID = 6552, track = AURA_TYPE_DEBUFF, texture = select(3, GetSpellInfo(6552)), priority = 15 }, -- Pummel (Warrior)
+	[safeSpellName(72)] = { duration = 6, spellID = 72, track = AURA_TYPE_DEBUFF, texture = select(3, GetSpellInfo(72)), priority = 15 }, -- Shield Bash (Warrior)
+	[safeSpellName(57994)] = { duration = 2, spellID = 57994, track = AURA_TYPE_DEBUFF, texture = select(3, GetSpellInfo(57994)), priority = 15 }, -- Wind Shear (Shaman)
+	[safeSpellName(19244)] = { duration = 5, spellID = 19244, track = AURA_TYPE_DEBUFF, texture = select(3, GetSpellInfo(19244)), priority = 15 }, -- Spell Lock (Warlock
+	[safeSpellName(47528)] = { duration = 5, spellID = 47528, track = AURA_TYPE_DEBUFF, texture = select(3, GetSpellInfo(47528)), priority = 15 }, -- Mind Freeze (Deathknight)
 }
 function Gladdy:GetInterrupts()
 	return interrupts
@@ -818,7 +822,7 @@ local cooldownList = {
 		[8983] = 60, -- Bash
 		[53312] = 60, -- Natures Grasp
 		[48505] = { cd = 90, spec = L["Balance"], }, -- Starfall
-		[50334] = { cd = 180, spec = L["Feral"], altName = GetSpellInfo(50334) .. " Feral" }, -- Berserk
+		[50334] = { cd = 180, spec = L["Feral"], altName = safeSpellName(50334) .. " Feral" }, -- Berserk
 		[17116] = { cd = 120, spec = L["Restoration"], }, -- Natures Swiftness
 		[18562] = { cd = 15, spec = L["Restoration"], }, -- Swiftmend
 		[33831] = { cd = 180, spec = L["Balance"], }, -- Force of Nature
@@ -881,7 +885,7 @@ local cooldownList = {
 		[17962] = { cd = 10, spec = L["Destruction"], }, -- Conflagrate
 		[59172] = { cd = 12, spec = L["Destruction"], }, -- Chaos Bolt
 		[47241] = { cd = 180, spec = L["Demonology"], }, -- Metamorphosis
-		[47996] = { cd = 30, spec = L["Demonology"], pet = true, altName = GetSpellInfo(47996) .. " Felguard" }, -- Intercept
+		[47996] = { cd = 30, spec = L["Demonology"], pet = true, altName = safeSpellName(47996) .. " Felguard" }, -- Intercept
 		[1122] = { cd = 600, spec = L["Demonology"], }, -- Inferno
 	},
 
@@ -1137,7 +1141,7 @@ local constellations = {
         icon = select(3, GetSpellInfo(375024)),
         cd = 120,
     },
-    [371788] = { --синд
+    [371788] = { -- Blood Elf (Sindorei)
         id = 375001,
         alt = {["316421"] = 1, ["302387"] = 1, ["316419"] = 1, ["316420"] = 1},
         icon = select(3, GetSpellInfo(375001)),
@@ -1215,6 +1219,46 @@ local constellations = {
     }
 }
 
+local constellationFallbackIcons = {
+	[371796] = "Interface\\Icons\\Human_Lion",
+	[371804] = "Interface\\Icons\\Scourge_Ghoul",
+	[371798] = "Interface\\Icons\\Naga_Snake",
+	[371808] = "Interface\\Icons\\Vulpera_Fox",
+	[371795] = "Interface\\Icons\\Goblin_Merchant",
+	[371791] = "Interface\\Icons\\Draenei_Wanderer",
+	[371801] = "Interface\\Icons\\Orc_Barbarian",
+	[371803] = "Interface\\Icons\\Queldo_Aristocrat",
+	[371788] = "Interface\\Icons\\BloodElf_Phoenix",
+	[371805] = "Interface\\Icons\\Tauren_Bull",
+	[371806] = "Interface\\Icons\\Troll_Voodoo",
+	[371800] = "Interface\\Icons\\NightElf_Sentinel",
+	[371802] = "Interface\\Icons\\Pandaren_Harmony",
+	[371792] = "Interface\\Icons\\Dwarf_Anvil",
+	[371794] = "Interface\\Icons\\Gnome_Inventor",
+	[371809] = "Interface\\Icons\\Worgen_Wolf",
+	[371799] = "Interface\\Icons\\Nightborne_Magister",
+	[371807] = "Interface\\Icons\\VoidElf_Faceless",
+	[371789] = "Interface\\Icons\\DarkIronDwarf_Vulkan",
+	[371793] = "Interface\\Icons\\Eredar_Demon",
+	[371810] = "Interface\\Icons\\ZandalariTroll_Lizard",
+	[371797] = "Interface\\Icons\\Lightforged_Naaru",
+	[371790] = "Interface\\Icons\\Dracthyr_Dragon",
+	[371788] = "Interface\\Icons\\BloodElf_Phoenix",
+}
+
+local constellationSharedCooldown = {
+	[371796] = 90,
+	[371804] = 90,
+}
+
+for auraID, data in pairs(constellations) do
+	if data.icon == nil or data.icon == "" then
+		data.icon = constellationFallbackIcons[auraID] or "Interface\\Icons\\INV_Misc_QuestionMark"
+	end
+	data.auraID = auraID
+	data.sharedCD = constellationSharedCooldown[auraID]
+end
+
 function Gladdy:Constellations()
 	return constellations
 end
@@ -1241,6 +1285,41 @@ local totemDataShared, totemNameTotemData, totemSpellIdToPulseShared = Gladdy:Ge
 Gladdy:AddEntriesToTable(totemData, totemDataShared)
 Gladdy:AddEntriesToTable(totemSpellIdToPulse, totemSpellIdToPulseShared)
 
+local totemNpcIdsToTotemData = {}
+local totemNpcIds = {
+	-- Fire
+	{ "Searing Totem", { 2523, 3902, 3903, 3904, 7400, 7402, 15480, 31162, 31164, 31165, 21995, 22209, 22895, 22896, 34687, 36532, 43423, 67380, 73477, 9637 } },
+	{ "Flametongue Totem", { 5950, 6012, 7423, 10557, 15485, 31132, 31133, 31158, 42605 } },
+	{ "Magma Totem", { 5929, 7464, 7465, 7466, 15484, 31166, 31167, 32887, 42211 } },
+	{ "Fire Nova Totem", { 5879, 6110, 6111, 7844, 7845, 14662, 15482, 15483, 24320, 32775, 32776 } },
+	{ "Totem of Wrath", { 17539, 22970, 22971, 30652, 30653, 30654 } },
+	{ "Fire Elemental Totem", { 15439, 40830, 41337, 41346 } },
+	{ "Earth Elemental Totem", { 15430, 24649, 39387, 40247 } },
+	-- Water
+	{ "Disease Cleansing Totem", { 5924 } },
+	{ "Healing Stream Totem", { 3527, 3906, 3907, 3908, 3909, 14664, 15488, 18235, 31181, 31182, 31185, 34686, 36542, 37810, 38428, 47077, 8179, 3844, 3560, 10218, 14987, 18036, 23757 } },
+	{ "Mana Tide Totem", { 10467, 11100, 11101, 17061 } },
+	{ "Mana Spring Totem", { 3573, 7414, 7415, 7416, 15304, 15489, 31186, 31189, 31190 } },
+	-- Earth
+	{ "Earthbind Totem", { 2630, 22486, 40233 } },
+	{ "Stoneclaw Totem", { 3579, 3911, 3912, 3913, 7398, 7399, 14870, 15478, 31120, 31121, 31122, 40258 } },
+	{ "Stoneskin Totem", { 5873, 5919, 5920, 7366, 7367, 7368, 14663, 15470, 15474, 18177, 21994, 31175, 31176, 36550, 40267, 41967 } },
+	{ "Strength of Earth Totem", { 5874, 5921, 5922, 7403, 15464, 15479, 21992, 30647, 31129, 40266 } },
+	{ "Tremor Totem", { 5913, 41938, 41939 } },
+	-- Air
+	{ "Grounding Totem", { 5925 } },
+	{ "Windfury Totem", { 6112, 7483, 7484, 14666, 15496, 15497, 22897, 41940, 41941 } },
+	{ "Wrath of Air Totem", { 15447, 36556 } },
+}
+for _, entry in ipairs(totemNpcIds) do
+	local data = totemData[string_lower(entry[1])]
+	if data then
+		for _, npcId in ipairs(entry[2]) do
+			totemNpcIdsToTotemData[npcId] = data
+		end
+	end
+end
+
 function Gladdy:GetTotemData()
-	return totemData, totemNameTotemData, totemSpellIdToPulse
+	return totemData, totemNameTotemData, totemSpellIdToPulse, totemNpcIdsToTotemData
 end

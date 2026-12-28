@@ -1,6 +1,6 @@
 local type, ipairs, pairs, tinsert = type, ipairs, pairs, tinsert
 local GetSpellInfo = GetSpellInfo
-local AURA_TYPE_DEBUFF, AURA_TYPE_BUFF = AURA_TYPE_DEBUFF, AURA_TYPE_BUFF
+local AURA_TYPE_DEBUFF, AURA_TYPE_BUFF = "DEBUFF", "BUFF"
 
 local LibClassAuras = LibStub:NewLibrary("LibClassAuras-1.0", 2)
 LibClassAuras.debuffs = {}
@@ -9,7 +9,7 @@ LibClassAuras.buffs = {}
 LibClassAuras.buffToId = {}
 LibClassAuras.altNames = {}
 
--- Определяем версию игры для Classic WoW
+-- Game expansion marker used by the Wrath data tables
 LibClassAuras.gameExpansion = "retail" -- 3.3.5 a.k.a. WOTLK (retail)
 
 local function Spell(id, opts, class, spellTable, idTable)

@@ -83,11 +83,11 @@ function Announcements:Test(unit)
 end
 
 function Announcements:JOINED_ARENA()
-    -- Обработка входа на арену
+    -- Handle joining an arena
 end
 
 function Announcements:CAST_START(unit, spellName)
-    -- Обработка начала каста
+    -- Handle spell cast start
     local button = Gladdy.buttons[unit]
     if (not button or not Gladdy.db.announcements.resurrections) then
         return
@@ -99,7 +99,7 @@ function Announcements:CAST_START(unit, spellName)
 end
 
 function Announcements:ENEMY_SPOTTED(unit)
-    -- Обработка обнаружения противника
+    -- Handle enemy spotted
     local button = Gladdy.buttons[unit]
     if (not button or not Gladdy.db.announcements.enemy) then
         return
@@ -115,7 +115,7 @@ function Announcements:ENEMY_SPOTTED(unit)
 end
 
 function Announcements:UNIT_SPEC(unit, spec)
-    -- Обработка определения спеков
+    -- Handle spec detection
     local button = Gladdy.buttons[unit]
     if (not button or not Gladdy.db.announcements.spec) then
         return
@@ -127,7 +127,7 @@ function Announcements:UNIT_SPEC(unit, spec)
 end
 
 function Announcements:UNIT_HEALTH(unit, health)
-    -- Обработка изменения здоровья
+    -- Handle health changes
     local button = Gladdy.buttons[unit]
     if (not button or not Gladdy.db.announcements.health) then
         return
@@ -140,7 +140,7 @@ function Announcements:UNIT_HEALTH(unit, health)
 end
 
 function Announcements:TRINKET_USED(unit)
-    -- Обработка использования тринкета
+    -- Handle trinket used
     local button = Gladdy.buttons[unit]
     if (not button or not Gladdy.db.announcements.trinketUsed) then
         return
@@ -150,7 +150,7 @@ function Announcements:TRINKET_USED(unit)
 end
 
 function Announcements:TRINKET_READY(unit)
-    -- Обработка готовности тринкета
+    -- Handle trinket ready
     local button = Gladdy.buttons[unit]
     if (not button or not Gladdy.db.announcements.trinketReady) then
         return
@@ -160,7 +160,7 @@ function Announcements:TRINKET_READY(unit)
 end
 
 function Announcements:SPELL_INTERRUPT(unit, spellID, spellName, spellSchool, extraSpellId, extraSpellName, extraSpellSchool)
-    -- Обработка прерывания заклинания
+    -- Handle spell interrupt
     local button = Gladdy.buttons[unit]
     if (not button or not Gladdy.db.announcements.spellInterrupt) then
         return
@@ -169,7 +169,7 @@ function Announcements:SPELL_INTERRUPT(unit, spellID, spellName, spellSchool, ex
 end
 
 function Announcements:AURA_GAIN(unit, auraType, spellID, spellName, texture, duration, expirationTime, count, dispelType, index, unitCaster)
-    -- Обработка получения ауры
+    -- Handle aura gain
     local button = Gladdy.buttons[unit]
     if (not button or not Gladdy.db.announcements.drinks) then
         return
@@ -184,7 +184,7 @@ function Announcements:SHADOWSIGHT()
     if not Gladdy.db.announcements.shadowsight then
         return
     end
-    -- Обработка теневого зрения
+    -- Handle Shadowsight
     self:Send(L["Shadowsight Buff active!"], 2)
 end
 

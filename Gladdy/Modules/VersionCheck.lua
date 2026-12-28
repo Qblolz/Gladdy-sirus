@@ -1,22 +1,6 @@
 local tonumber, tostring, str_format = tonumber, tostring, string.format
 
 local UnitName = UnitName
-local GetNumPartyMembers = GetNumPartyMembers
-local GetNumRaidMembers = GetNumRaidMembers
-
--- Add compatibility functions for WoW 3.3.5
-local function IsInGroup()
-    return GetNumPartyMembers() > 0 or GetNumRaidMembers() > 0
-end
-
-local function IsInRaid()
-    return GetNumRaidMembers() > 0
-end
-
--- Create constants that don't exist in 3.3.5
-local LE_PARTY_CATEGORY_HOME = 1
-local LE_PARTY_CATEGORY_INSTANCE = 2
-
 local Gladdy = LibStub("Gladdy")
 
 local VersionCheck = Gladdy:NewModule("VersionCheck", 1, {
@@ -59,8 +43,7 @@ function VersionCheck.OnCommReceived(prefix, message, distribution, sender)
             --Gladdy:Print("Version", "\"".. addonVersion.."\"", "is up to date")
         else
             Gladdy:Warn("Current version", "\"".. addonVersion.."\"", "is outdated. Most recent version is", "\"".. message.."\"")
-            Gladdy:Warn("Please download the latest Gladdy version at:")
-            Gladdy:Warn("https://github.com/Qblolz/Gladdy-sirus")
+            Gladdy:Warn("Please update Gladdy to the latest Sirus Reborn version.")
         end
     end
 end

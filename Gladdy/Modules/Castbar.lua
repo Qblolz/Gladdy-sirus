@@ -344,12 +344,11 @@ Castbar.CastEventsFunc["UNIT_SPELLCAST_START"] = function(castBar, event, ...)
     Castbar:CAST_START(castBar.unit, spell, texture, castBar.value, castBar.maxValue, interrupt)
 end
 Castbar.CastEventsFunc["UNIT_SPELLCAST_SUCCEEDED"] = function(castBar, event, ...)
-    if (castBar.casting and event == "UNIT_SPELLCAST_SUCCEEDED" and select(4, ...) == castBar.castID) then
+    if castBar.casting then
         if ( castBar.spark ) then
             castBar.spark:Hide()
         end
         castBar.casting = nil
-        --castBar.spellText:SetText("Stopped")
         castBar.flash = true
         castBar.fadeOut = true
         castBar.holdTime = GetTime() + 0.25
@@ -360,14 +359,14 @@ Castbar.CastEventsFunc["UNIT_SPELLCAST_STOP"] = function(castBar, event, ...)
     if ( not castBar:IsVisible() ) then
         castBar:SetAlpha(0)
     end
-    if ( (castBar.casting and event == "UNIT_SPELLCAST_STOP" and select(4, ...) == castBar.castID) or
+    if ( (castBar.casting and event == "UNIT_SPELLCAST_STOP") or
             (castBar.channeling and event == "UNIT_SPELLCAST_CHANNEL_STOP") ) then
 
-    	if ( event == "UNIT_SPELLCAST_CHANNEL_STOP" ) then
-    		if ( castBar.value <= 0.2 ) then
-    			return
-    		end
-    	end
+        if ( event == "UNIT_SPELLCAST_CHANNEL_STOP" ) then
+            if ( castBar.value <= 0.2 ) then
+                return
+            end
+        end
 
         if ( castBar.spark ) then
             castBar.spark:Hide()
@@ -377,7 +376,7 @@ Castbar.CastEventsFunc["UNIT_SPELLCAST_STOP"] = function(castBar, event, ...)
         else
             castBar.channeling = nil
         end
-        castBar.spellText:SetText("Stopped")
+        castBar.spellText:SetText(L["Stopped"])
         castBar.flash = true
         castBar.fadeOut = true
         castBar.holdTime = GetTime() + 0.25
@@ -386,17 +385,12 @@ Castbar.CastEventsFunc["UNIT_SPELLCAST_STOP"] = function(castBar, event, ...)
 end
 Castbar.CastEventsFunc["UNIT_SPELLCAST_CHANNEL_STOP"] = Castbar.CastEventsFunc["UNIT_SPELLCAST_STOP"]
 Castbar.CastEventsFunc["UNIT_SPELLCAST_FAILED"] = function(castBar, event, ...)
-    if ( castBar:IsShown() and
-            (castBar.casting and select(4, ...) == castBar.castID) and not castBar.fadeOut ) then
+    if ( castBar:IsShown() and (castBar.casting or castBar.channeling) and not castBar.fadeOut ) then
         if ( castBar.spark ) then
             castBar.spark:Hide()
         end
         if ( castBar.spellText ) then
-            --[[if ( event == "UNIT_SPELLCAST_FAILED" ) then
-                castBar.spellText:SetText("Failed")
-            else]]
-                castBar.spellText:SetText("Interrupted")
-            --end
+            castBar.spellText:SetText(L["Interrupted"])
         end
         castBar.bar:SetValue(castBar.maxValue)
         castBar.casting = nil
@@ -559,17 +553,15 @@ function Castbar:JOINED_ARENA()
         for i=1, Gladdy.curBracket do
             local unit = "arena" .. i
             local castBar = self.frames[unit]
-            -- Используем RegisterUnitEvent для всех событий каста
-            castBar:RegisterUnitEvent("UNIT_SPELLCAST_INTERRUPTED", unit)
-            castBar:RegisterUnitEvent("UNIT_SPELLCAST_DELAYED", unit)
-            castBar:RegisterUnitEvent("UNIT_SPELLCAST_CHANNEL_START", unit)
-            castBar:RegisterUnitEvent("UNIT_SPELLCAST_CHANNEL_UPDATE", unit)
-            castBar:RegisterUnitEvent("UNIT_SPELLCAST_CHANNEL_STOP", unit)
-            castBar:RegisterUnitEvent("UNIT_SPELLCAST_START", unit)
-            castBar:RegisterUnitEvent("UNIT_SPELLCAST_STOP", unit)
-            castBar:RegisterUnitEvent("UNIT_SPELLCAST_FAILED", unit)
-            castBar:RegisterUnitEvent("UNIT_SPELLCAST_SUCCEEDED", unit)
-            
+            castBar:RegisterEvent("UNIT_SPELLCAST_INTERRUPTED")
+            castBar:RegisterEvent("UNIT_SPELLCAST_DELAYED")
+            castBar:RegisterEvent("UNIT_SPELLCAST_CHANNEL_START")
+            castBar:RegisterEvent("UNIT_SPELLCAST_CHANNEL_UPDATE")
+            castBar:RegisterEvent("UNIT_SPELLCAST_CHANNEL_STOP")
+            castBar:RegisterEvent("UNIT_SPELLCAST_START")
+            castBar:RegisterEvent("UNIT_SPELLCAST_STOP")
+            castBar:RegisterEvent("UNIT_SPELLCAST_FAILED")
+            castBar:RegisterEvent("UNIT_SPELLCAST_SUCCEEDED")
             castBar:SetScript("OnEvent", Castbar.OnEvent)
             castBar:SetScript("OnUpdate", Castbar.OnUpdate)
             castBar.fadeOut = nil

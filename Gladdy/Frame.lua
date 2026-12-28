@@ -137,6 +137,7 @@ function Gladdy:UpdateFrame()
             + self.db.bottomMargin * (teamSize - 1)
     local singleFrameHeight = self.db.healthBarHeight + powerBarHeight +
             (self.db.highlightInset and 0 or self.db.highlightBorderSize * 2) + self.db.bottomMargin
+    if height < 0.01 then height = 0.01 end
 
     -- Highlight
     margin = margin + highlightBorderSize
@@ -171,7 +172,7 @@ function Gladdy:UpdateFrame()
     self.anchor:ClearAllPoints()
     if (self.db.growDirection == "TOP") then
         self.anchor:SetPoint("TOP", self.frame, "BOTTOM")
-    elseif self.growDirection == "BOTTOM" or self.growDirection == "RIGHT" then
+    elseif self.db.growDirection == "BOTTOM" or self.db.growDirection == "RIGHT" then
         self.anchor:SetPoint("BOTTOM", self.frame, "TOP")
     else
         self.anchor:SetPoint("BOTTOM", self.frame, "TOP")
@@ -304,7 +305,7 @@ function Gladdy:ToggleFrame(i)
         self.curBracket = i
         self:UpdateFrame()
         if InCombatLockdown() then
-            Gladdy:Print("Gladdy frames show as soon as you leave combat")
+            Gladdy:Print(L["Gladdy frames show as soon as you leave combat"])
             self.showFrame = true
             self.startTest = true
         else

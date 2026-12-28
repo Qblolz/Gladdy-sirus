@@ -66,8 +66,9 @@ function Pets:JOINED_ARENA()
         self:RegisterEvent("UNIT_PET")
         self:SetScript("OnEvent", function(_, event, unitId)
             if event == "UNIT_PET" then
-                local unit = Gladdy.guids[UnitGUID(unitId)]
-                if unit then
+                local guid = UnitGUID(unitId)
+                local unit = guid and Gladdy.guids[guid]
+                if unit and unit ~= false then
                     Pets:CheckUnitPet(unit)
                 end
             end
@@ -88,16 +89,20 @@ function Pets:ResetUnit(unitId)
 end
 
 function Pets:PET_SPOTTED(unit)
-    Gladdy.guids[UnitGUID(unit)] = unit
+    if Gladdy.guids then
+        local guid = UnitGUID(unit)
+        if guid then Gladdy.guids[guid] = unit end
+    end
+    local petFrame = self.frames[unit]
+    if not petFrame then return end
     if Gladdy.db.petEnabled then
-        self.frames[unit].healthBar:SetAlpha(1)
-        self.frames[unit].healthBar.hp:SetStatusBarColor(Gladdy:SetColor(Gladdy.db.petHealthBarColor))
-        self.frames[unit].healthBar:SetScript("OnUpdate", function(self)
+        petFrame.healthBar:SetAlpha(1)
+        petFrame.healthBar.hp:SetStatusBarColor(Gladdy:SetColor(Gladdy.db.petHealthBarColor))
+        petFrame.healthBar:SetScript("OnUpdate", function(self)
             self.hp:SetValue(UnitHealth(self.unit))
             Pets:SetHealthText(self, UnitHealth(unit), UnitHealthMax(unit))
         end)
     end
-    --Gladdy:Print(self.frames[unit].healthBar:GetAlpha())
 end
 
 function Pets:PET_DESTROYED(unit)
@@ -112,8 +117,9 @@ function Pets:UNIT_DEATH(unit)
 end
 
 function Pets:PET_STEALTH(unit)
-    if Gladdy.db.petEnabled then
-        self.frames[unit].healthBar.hp:SetStatusBarColor(0.66, 0.66, 0.66, 1)
+    local petFrame = self.frames[unit]
+    if Gladdy.db.petEnabled and petFrame then
+        petFrame.healthBar.hp:SetStatusBarColor(0.66, 0.66, 0.66, 1)
     end
 end
 
@@ -348,7 +354,7 @@ end
 function Pets:SetHealthText(healthBar, health, healthMax)
 
     local healthText = ""
-    if healthMax ~= 0 then
+    if healthMax and healthMax > 0 then
         local healthPercentage = floor(health * 100 / healthMax)
 
         if (Gladdy.db.petHealthPercentage) then

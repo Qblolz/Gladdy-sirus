@@ -2,8 +2,8 @@ local select, string_gsub, tostring, pairs, ipairs = select, string.gsub, tostri
 local wipe = wipe
 local unpack = unpack
 
-local AURA_TYPE_DEBUFF = AURA_TYPE_DEBUFF
-local AURA_TYPE_BUFF = AURA_TYPE_BUFF
+local AURA_TYPE_DEBUFF = "DEBUFF"
+local AURA_TYPE_BUFF = "BUFF"
 
 local COMBATLOG_OBJECT_REACTION_HOSTILE	= COMBATLOG_OBJECT_REACTION_HOSTILE
 local COMBATLOG_OBJECT_AFFILIATION_MINE = COMBATLOG_OBJECT_AFFILIATION_MINE
@@ -25,31 +25,13 @@ local EventListener = Gladdy:NewModule("EventListener", 101, {
 })
 
 function EventListener:Initialize()
-	-- Инициализируем спеллы только один раз
-	if not self.spellsInitialized then
-		PVP_TRINKET = GetSpellInfo(42292)
-		NS = GetSpellInfo(16188)
-		EM = GetSpellInfo(16166)
-		POM = GetSpellInfo(12043)
-		FD = GetSpellInfo(5384)
-		self.spellsInitialized = true
-	end
-
-	-- Регистрируем только JOINED_ARENA
 	self:RegisterMessage("JOINED_ARENA")
 end
 
 function EventListener.OnEvent(self, event, ...)
-	-- Проверяем наличие обработчика события
-	if not self[event] then
-		Gladdy:Debug("WARN", "EventListener", "No handler for event:", event)
-		return
-	end
-
-	-- Безопасно вызываем обработчик
-	local success, err = pcall(self[event], self, ...)
-	if not success then
-		Gladdy:Debug("ERROR", "EventListener", "Error in event handler", event, ":", err)
+	local handler = self[event]
+	if handler then
+		handler(self, ...)
 	end
 end
 
@@ -58,33 +40,125 @@ function EventListener:Reset()
 	self:SetScript("OnEvent", nil)
 end
 
-function EventListener:JOINED_ARENA()
-	Gladdy:Debug("INFO", "EventListener JOINED_ARENA")
-	
-	-- Сначала устанавливаем обработчик событий
-	self:SetScript("OnEvent", EventListener.OnEvent)
-	
-	-- Затем регистрируем события WoW
-	self:RegisterEvent("COMBAT_LOG_EVENT_UNFILTERED")
-	self:RegisterEvent("ARENA_OPPONENT_UPDATE")
-	self:RegisterEvent("UNIT_AURA")
-	self:RegisterEvent("UNIT_SPELLCAST_START")
-	self:RegisterEvent("UNIT_SPELLCAST_CHANNEL_START")
-	self:RegisterEvent("UNIT_SPELLCAST_SUCCEEDED")
-	
-	-- Очищаем и инициализируем данные для арены
-	for i=1,Gladdy.curBracket do
-		local unit = "arena"..i
-		if Gladdy.buttons[unit] and Gladdy.buttons[unit].lastAuras then
-			wipe(Gladdy.buttons[unit].lastAuras)
-		end
-		if UnitExists(unit) then
-			Gladdy:SpotEnemy(unit, true)
-		end
-		if UnitExists("arenapet" .. i) then
-			Gladdy:SendMessage("PET_SPOTTED", "arenapet" .. i)
+local SPEC_ID_TO_NAME = {
+	[62] = "Arcane", [63] = "Fire", [64] = "Frost",
+	[65] = "Holy", [66] = "Protection", [70] = "Retribution", [71] = "Arms", [72] = "Fury", [73] = "Protection",
+	[102] = "Balance", [103] = "Feral", [104] = "Guardian", [105] = "Restoration",
+	[250] = "Blood", [251] = "Frost", [252] = "Unholy",
+	[253] = "Beast Mastery", [254] = "Marksmanship", [255] = "Survival",
+	[256] = "Discipline", [257] = "Holy", [258] = "Shadow",
+	[259] = "Assassination", [260] = "Combat", [261] = "Subtlety",
+	[262] = "Elemental", [263] = "Enhancement", [264] = "Restoration",
+	[265] = "Affliction", [266] = "Demonology", [267] = "Destruction",
+	[268] = "Brewmaster", [269] = "Windwalker", [270] = "Mistweaver",
+}
+
+local function ResolveArenaSpec(specID)
+	local specName, specIcon, role, class
+	if type(GetSpecializationInfoByID) == "function" then
+		local ok, _, name, _, icon, _, specRole, specClass = pcall(GetSpecializationInfoByID, specID)
+		if ok then
+			specName, specIcon, role, class = name, icon, specRole, specClass
+			if class then class = string.upper(class) end
 		end
 	end
+	local english = SPEC_ID_TO_NAME[specID]
+	if english then
+		specName = L[english] or english
+	elseif specName then
+		specName = L[specName] or specName
+	end
+	return specName, specIcon, role, class
+end
+
+function EventListener:ApplyArenaSpec(unit)
+	local button = Gladdy.buttons[unit]
+	if not button then return end
+	local index = tonumber(tostring(unit):match("arena(%d+)"))
+	if not index or type(GetArenaOpponentSpec) ~= "function" then return end
+	local ok, specID = pcall(GetArenaOpponentSpec, index)
+	specID = ok and tonumber(specID)
+	if not specID or specID <= 0 then return end
+
+	local specName, specIcon, role, class = ResolveArenaSpec(specID)
+	local changedSpec = specName and button.spec ~= specName
+
+	if class then
+		button.class = class
+		button.classLoc = (LOCALIZED_CLASS_NAMES_MALE and LOCALIZED_CLASS_NAMES_MALE[class]) or class
+	end
+	button.specID = specID
+	button.specIcon = specIcon
+	button.specRole = role
+
+	if specName then
+		button.spec = specName
+		if changedSpec then
+			Gladdy:SendMessage("UNIT_SPEC", unit, specName)
+		end
+	end
+end
+
+function EventListener:RefreshArenaOpponents()
+	if not Gladdy.buttons then return end
+	for i = 1, (Gladdy.curBracket or 5) do
+		local unit = "arena" .. i
+		if Gladdy.buttons[unit] then
+			self:ApplyArenaSpec(unit)
+			Gladdy:SpotEnemy(unit, true)
+		end
+		local petUnit = "arenapet" .. i
+		if UnitExists(petUnit) then
+			Gladdy:SendMessage("PET_SPOTTED", petUnit)
+		end
+	end
+end
+
+function EventListener:JOINED_ARENA()
+	self:SetScript("OnEvent", EventListener.OnEvent)
+
+	local events = {
+		"COMBAT_LOG_EVENT_UNFILTERED",
+		"ARENA_OPPONENT_UPDATE",
+		"ARENA_PREP_OPPONENT_SPECIALIZATIONS",
+		"UNIT_AURA",
+		"UNIT_SPELLCAST_START",
+		"UNIT_SPELLCAST_CHANNEL_START",
+		"UNIT_SPELLCAST_SUCCEEDED",
+	}
+	for _, event in ipairs(events) do
+		self:RegisterEvent(event)
+	end
+
+	for i = 1, (Gladdy.curBracket or 5) do
+		local unit = "arena" .. i
+		local button = Gladdy.buttons[unit]
+		if button then
+			button.auras = {}
+			button.lastAuras = {}
+		end
+		self:ApplyArenaSpec(unit)
+		if UnitExists(unit) then
+			Gladdy:SpotEnemy(unit, true)
+		elseif button and button.class then
+			Gladdy:SendMessage("ENEMY_SPOTTED", unit)
+		end
+		local petUnit = "arenapet" .. i
+		if UnitExists(petUnit) then
+			Gladdy:SendMessage("PET_SPOTTED", petUnit)
+		end
+	end
+end
+
+function EventListener:ARENA_PREP_OPPONENT_SPECIALIZATIONS()
+	for i = 1, (Gladdy.curBracket or 5) do
+		local button = Gladdy.buttons["arena" .. i]
+		if button then
+			button.spec = nil
+			button.specID = nil
+		end
+	end
+	self:RefreshArenaOpponents()
 end
 
 function Gladdy:SpotEnemy(unit, auraScan)
@@ -92,244 +166,207 @@ function Gladdy:SpotEnemy(unit, auraScan)
 	if not unit or not button then
 		return
 	end
-	if UnitExists(unit) then
-		button.raceLoc = UnitRace(unit)
-		button.race = select(2, UnitRace(unit))
-		button.constellation = EventListener:detectConstellation(unit)
-		button.classLoc = select(1, UnitClass(unit))
-		button.class = select(2, UnitClass(unit))
-		button.name = UnitName(unit)
-		Gladdy.guids[UnitGUID(unit)] = unit
+
+	if not button.class or not button.spec then
+		EventListener:ApplyArenaSpec(unit)
 	end
-	if button.class and button.race then
+
+	if UnitExists(unit) then
+		button.raceLoc, button.race = UnitRace(unit)
+		local classLoc, class = UnitClass(unit)
+		if class then
+			button.classLoc, button.class = classLoc, class
+		end
+		button.name = UnitName(unit)
+		local guid = UnitGUID(unit)
+		if guid then
+			Gladdy.guids[guid] = unit
+		end
+		button.constellation = EventListener:detectConstellation(unit) or button.constellation
+	end
+
+	if button.class then
 		Gladdy:Debug("INFO", "SpotEnemy", "ENEMY_SPOTTED", unit)
 		Gladdy:SendMessage("ENEMY_SPOTTED", unit)
 	end
+
 	if auraScan and not button.spec then
-		Gladdy:SendMessage("AURA_FADE", unit, "HELPFUL")
+		Gladdy:SendMessage("AURA_FADE", unit, AURA_TYPE_BUFF)
 		for n = 1, 40 do
 			local spellName, rank, texture, count, dispelType, duration, expirationTime, unitCaster, _, _, spellID = UnitAura(unit, n, "HELPFUL")
-			if ( not spellName ) then
+			if not spellName then
 				Gladdy:SendMessage("AURA_GAIN_LIMIT", unit, AURA_TYPE_BUFF, n - 1)
 				break
 			end
-
 			if Gladdy.exceptionNames[spellID] then
 				spellName = Gladdy.exceptionNames[spellID]
 			end
-
-			if Gladdy.specBuffs[spellName] and unitCaster then -- Check for auras that detect a spec
+			if not button.constellation then
+				button.constellation = EventListener:detectConstellation(unit)
+			end
+			if Gladdy.specBuffs and Gladdy.specBuffs[spellName] and unitCaster then
 				local unitPet = string_gsub(unit, "%d$", "pet%1")
 				if UnitIsUnit(unit, unitCaster) or UnitIsUnit(unitPet, unitCaster) then
 					EventListener:DetectSpec(unit, Gladdy.specBuffs[spellName])
 				end
 			end
-			if Gladdy.cooldownBuffs[spellName] and unitCaster then -- Check for auras that detect used CDs (like Fear Ward)
-				for arenaUnit,v in pairs(self.buttons) do
-					if (UnitIsUnit(arenaUnit, unitCaster)) then
+			if Gladdy.cooldownBuffs and Gladdy.cooldownBuffs[spellName] and unitCaster then
+				for arenaUnit, v in pairs(self.buttons) do
+					if UnitIsUnit(arenaUnit, unitCaster) then
 						Cooldowns:CooldownUsed(arenaUnit, v.class, Gladdy.cooldownBuffs[spellName].spellId, Gladdy.cooldownBuffs[spellName].cd(expirationTime - GetTime()))
-						-- /run LibStub("Gladdy").modules["Cooldowns"]:CooldownUsed("arena5", "PRIEST", 6346, 10)
 					end
 				end
 			end
-
 			Gladdy:SendMessage("AURA_GAIN", unit, AURA_TYPE_BUFF, spellID, spellName, texture, duration, expirationTime, count, dispelType, n, unitCaster)
 		end
 	end
 end
 
 function EventListener:COMBAT_LOG_EVENT_UNFILTERED(...)
-	local _, eventType, sourceGUID, sourceName, sourceFlags, destGUID, destName, destFlags, spellID, spellName, spellSchool, extraSpellId, extraSpellName,extraSpellSchool = ...
+	local _, subEvent, _, sourceGUID, sourceName, sourceFlags, _, destGUID, destName, destFlags, _, spellID, spellName, spellSchool, extraSpellId, extraSpellName, extraSpellSchool = ...
 
-	-- Список событий для дебага
-	local debugEvents = {
-		["SPELL_AURA_APPLIED"] = true,
-		["SPELL_AURA_REMOVED"] = true,
-		["SPELL_CAST_SUCCESS"] = true,
-		["SPELL_INTERRUPT"] = true,
-		["UNIT_DIED"] = true,
-		["PARTY_KILL"] = true,
-		["SPELL_INSTAKILL"] = true
-	}
-
-	-- Выводим дебаг только для интересующих нас событий
-	if debugEvents[eventType] then
-		Gladdy:Debug("INFO", "COMBAT_LOG_EVENT_UNFILTERED",
-			"Event:", eventType,
-			"Source:", sourceName or "nil",
-			"Dest:", destName or "nil",
-			"SpellName:", spellName or "nil",
-			"SpellID:", spellID or "nil",
-			"SpellSchool:", spellSchool or "nil",
-			"ExtraSpellID:", extraSpellId or "nil",
-			"ExtraSpellName:", extraSpellName or "nil",
-			"ExtraSpellSchool:", extraSpellSchool or "nil"
-		)
-	end
-
-	local srcUnit = Gladdy.guids[sourceGUID] -- can be a PET
-	local destUnit = Gladdy.guids[destGUID] -- can be a PET
-
-	if (Gladdy.db.shadowsightTimerEnabled and eventType == "SPELL_AURA_APPLIED" and spellID == 34709) then
-		Gladdy.modules["Shadowsight Timer"]:AURA_GAIN(nil, nil, 34709)
-	end
+	if type(subEvent) ~= "string" then return end
 
 	if Gladdy.exceptionNames[spellID] then
 		spellName = Gladdy.exceptionNames[spellID]
 	end
 
-	if destUnit then
-		-- diminish tracker
-		if Gladdy.buttons[destUnit] and Gladdy.db.drEnabled and extraSpellId == AURA_TYPE_DEBUFF then
-			if (eventType == "SPELL_AURA_REMOVED") then
+	local srcUnit = Gladdy:GetArenaUnitByGUID(sourceGUID)
+	local destUnit = Gladdy:GetArenaUnitByGUID(destGUID)
+
+	if subEvent == "SPELL_AURA_APPLIED" and spellID == 34709 then
+		local st = Gladdy.modules["Shadowsight Timer"]
+		if st and st.AURA_GAIN then
+			st:AURA_GAIN(nil, nil, 34709)
+		end
+	end
+
+	if destUnit and Gladdy.buttons[destUnit] then
+		if Gladdy.db.drEnabled then
+			if subEvent == "SPELL_AURA_APPLIED" or subEvent == "SPELL_AURA_REFRESH" then
+				Diminishings:AuraGain(destUnit, spellID)
+			elseif subEvent == "SPELL_AURA_REMOVED" then
 				Diminishings:AuraFade(destUnit, spellID)
-			end
-			if (eventType == "SPELL_AURA_REFRESH") then
-				Diminishings:AuraGain(destUnit, spellID)
-			end
-			if (eventType == "SPELL_AURA_APPLIED") then
-				Diminishings:AuraGain(destUnit, spellID)
 			end
 		end
 
-		-- death detection
-		if (eventType == "UNIT_DIED" or eventType == "PARTY_KILL" or eventType == "SPELL_INSTAKILL") then
+		if subEvent == "UNIT_DIED" or subEvent == "PARTY_KILL" or subEvent == "SPELL_INSTAKILL" then
 			if not Gladdy:isFeignDeath(destUnit) then
 				Gladdy:SendMessage("UNIT_DEATH", destUnit)
 			end
 		end
 
-		-- spec detection
-		if Gladdy.buttons[destUnit] and (not Gladdy.buttons[destUnit].class or not Gladdy.buttons[destUnit].race) then
+		if not Gladdy.buttons[destUnit].class or not Gladdy.buttons[destUnit].race then
 			Gladdy:SpotEnemy(destUnit, true)
 		end
 
-		--interrupt detection
-		if Gladdy.buttons[destUnit] and eventType == "SPELL_INTERRUPT" then
-			Gladdy:SendMessage("SPELL_INTERRUPT", destUnit,spellID,spellName,spellSchool,extraSpellId,extraSpellName,extraSpellSchool)
+		if subEvent == "SPELL_INTERRUPT" then
+			Gladdy:SendMessage("SPELL_INTERRUPT", destUnit, spellID, spellName, spellSchool, extraSpellId, extraSpellName, extraSpellSchool)
 		end
 	end
 
-	if srcUnit then
-		if (not UnitExists(srcUnit)) then
-			return
-		end
-
-		if not Gladdy.buttons[srcUnit].class or not Gladdy.buttons[srcUnit].race then
+	if srcUnit and Gladdy.buttons[srcUnit] then
+		local srcButton = Gladdy.buttons[srcUnit]
+		if not srcButton.class or not srcButton.race or not srcButton.spec then
 			Gladdy:SpotEnemy(srcUnit, true)
 		end
-		if not Gladdy.buttons[srcUnit].spec then
+
+		if not srcButton.spec and Gladdy.specSpells and Gladdy.specSpells[spellName] then
 			self:DetectSpec(srcUnit, Gladdy.specSpells[spellName])
 		end
-		if (eventType == "SPELL_CAST_SUCCESS" or eventType == "SPELL_MISSED") then
-			-- cooldown tracker
-			if Gladdy.db.cooldown and Cooldowns.cooldownSpellIds[spellName] then
-				local unitClass
-				local spellId = Cooldowns.cooldownSpellIds[spellName] -- don't use spellId from combatlog, in case of different spellrank
-				if spellID == 16188 or spellID == 17116 then -- Nature's Swiftness (same name for druid and shaman)
-					spellId = spellID
+
+		if subEvent == "SPELL_CAST_SUCCESS" or subEvent == "SPELL_MISSED" then
+			if Gladdy.db.cooldown and Cooldowns.cooldownSpellIds and Cooldowns.cooldownSpellIds[spellName] then
+				local canonical = Cooldowns.cooldownSpellIds[spellName]
+				if spellID == 16188 or spellID == 17116 then
+					canonical = spellID
 				end
-				if Gladdy.db.cooldownCooldowns[tostring(spellId)] and (eventType == "SPELL_CAST_SUCCESS" or eventType == "SPELL_MISSED" or eventType == "SPELL_DODGED") then
-					if (Gladdy:GetCooldownList()[Gladdy.buttons[srcUnit].class][spellId]) then
-						unitClass = Gladdy.buttons[srcUnit].class
+				if Gladdy.db.cooldownCooldowns and Gladdy.db.cooldownCooldowns[tostring(canonical)] then
+					local unitClass
+					local cooldownList = Gladdy:GetCooldownList()
+					if cooldownList and srcButton.class and cooldownList[srcButton.class] and cooldownList[srcButton.class][canonical] then
+						unitClass = srcButton.class
 					else
-						unitClass = Gladdy.buttons[srcUnit].race
+						unitClass = srcButton.race
 					end
-					if spellID ~= 16188 and spellID ~= 17116 and spellID ~= 16166 and spellID ~= 12043 and spellID ~= 5384 then -- Nature's Swiftness CD starts when buff fades
-						Gladdy:Debug("INFO", eventType, "- CooldownUsed", srcUnit, "spellID:", spellID)
-						Cooldowns:CooldownUsed(srcUnit, unitClass, spellId)
+					if unitClass and spellID ~= 16188 and spellID ~= 17116 and spellID ~= 16166 and spellID ~= 12043 and spellID ~= 5384 then
+						Cooldowns:CooldownUsed(srcUnit, unitClass, canonical)
 					end
 				end
 			end
 
-            local button = Gladdy.buttons[srcUnit]
-            local constellation = button.constellation
-            if constellation and (constellation.id == spellID or (constellation.alt and constellation.alt[tostring(spellID)])) then
-                Gladdy:Debug("INFO", "UNIT_SPELLCAST_SUCCEEDED - RACIAL_USED", srcUnit, spellID)
-                Gladdy:SendMessage("RACIAL_USED", srcUnit)
-            end
+			if spellID == 42292 then
+				Gladdy:SendMessage("TRINKET_USED", srcUnit)
+			end
+
+			local constellation = srcButton.constellation
+			if constellation and (constellation.id == spellID or (constellation.alt and constellation.alt[tostring(spellID)])) then
+				Gladdy:SendMessage("RACIAL_USED", srcUnit)
+			end
 		end
-		if (eventType == "SPELL_AURA_REMOVED" and (spellID == 16188 or spellID == 17116 or spellID == 16166 or spellID == 12043) and Gladdy.buttons[srcUnit].class) then
-			Gladdy:Debug("INFO", "SPELL_AURA_REMOVED - CooldownUsed", srcUnit, "spellID:", spellID)
-			Cooldowns:CooldownUsed(srcUnit, Gladdy.buttons[srcUnit].class, spellID)
+
+		if subEvent == "SPELL_AURA_REMOVED" and (spellID == 16188 or spellID == 17116 or spellID == 16166 or spellID == 12043) and srcButton.class then
+			Cooldowns:CooldownUsed(srcUnit, srcButton.class, spellID)
 		end
-		if (eventType == "SPELL_AURA_REMOVED" and Gladdy.db.cooldown and Cooldowns.cooldownSpellIds[spellName]) then
+
+		if subEvent == "SPELL_AURA_REMOVED" and Gladdy.db.cooldown and Cooldowns.cooldownSpellIds and Cooldowns.cooldownSpellIds[spellName] then
 			local unit = Gladdy:GetArenaUnit(srcUnit, true)
-			local spellId = Cooldowns.cooldownSpellIds[spellName] -- don't use spellId from combatlog, in case of different spellrank
-			if spellID == 16188 or spellID == 17116 then -- Nature's Swiftness (same name for druid and shaman)
-				spellId = spellID
+			local canonical = Cooldowns.cooldownSpellIds[spellName]
+			if spellID == 16188 or spellID == 17116 then
+				canonical = spellID
 			end
 			if unit then
-				--Gladdy:Debug("INFO", "EL:CL:SPELL_AURA_REMOVED (srcUnit)", "Cooldowns:AURA_FADE", unit, spellId)
-				Cooldowns:AURA_FADE(unit, spellId)
+				Cooldowns:AURA_FADE(unit, canonical)
 			end
 		end
 	end
 
-	if( eventType == "SPELL_AURA_APPLIED" and bit.band(sourceFlags, COMBATLOG_OBJECT_REACTION_HOSTILE) == COMBATLOG_OBJECT_REACTION_HOSTILE ) then
-		if( spellID == 51514 or spellID == 17928 ) then
-			Gladdy:Debug("INFO", "SPELL_AURA_REMOVED - CooldownUsed", srcUnit, "spellID:", spellID)
+	if subEvent == "SPELL_AURA_APPLIED" and sourceFlags and (spellID == 51514 or spellID == 17928) then
+		local sourceIsHostile = bit.band(sourceFlags, COMBATLOG_OBJECT_REACTION_HOSTILE) == COMBATLOG_OBJECT_REACTION_HOSTILE
+		if sourceIsHostile and srcUnit and Gladdy.buttons[srcUnit] and Gladdy.buttons[srcUnit].class then
 			Cooldowns:CooldownUsed(srcUnit, Gladdy.buttons[srcUnit].class, spellID)
 		end
 	end
 end
 
-function EventListener:ARENA_OPPONENT_UPDATE(unit, updateReason)
-	--Gladdy:Debug("INFO", "ARENA_OPPONENT_UPDATE", "Raw unit:", unit, "updateReason:", updateReason)
-
-	unit = Gladdy:GetArenaUnit(unit)
-	if not unit then
-		Gladdy:Debug("WARN", "ARENA_OPPONENT_UPDATE", "Invalid unit after GetArenaUnit")
+function EventListener:ARENA_OPPONENT_UPDATE(unitToken, updateReason)
+	local unit = Gladdy:GetArenaUnit(unitToken) or unitToken
+	local petId = type(unit) == "string" and unit:match("^arenapet(%d+)$")
+	local arenaId = type(unit) == "string" and unit:match("^arena(%d+)$")
+	local arenaUnit = arenaId and unit or nil
+	local petUnit = petId and unit or (arenaId and ("arenapet" .. arenaId)) or nil
+	local button = arenaUnit and Gladdy.buttons[arenaUnit] or nil
+	local pets = Gladdy.modules["Pets"]
+	local pet = petUnit and pets and pets.frames and pets.frames[petUnit] or nil
+	if not button and not pet then
+		return
 	end
 
-	local button = Gladdy.buttons[unit]
-	if not button then
-		Gladdy:Debug("WARN", "ARENA_OPPONENT_UPDATE", "No button for unit:", unit)
-	end
-
-	local pet = Gladdy.modules["Pets"] and Gladdy.modules["Pets"].frames and Gladdy.modules["Pets"].frames[unit]
-	if not pet then
-		Gladdy:Debug("WARN", "ARENA_OPPONENT_UPDATE", "No pet for unit:", unit)
-	end
-
-	--Gladdy:Debug("INFO", "ARENA_OPPONENT_UPDATE", "Processing unit:", unit)
-	--Gladdy:Debug("INFO", "ARENA_OPPONENT_UPDATE", "- exists:", UnitExists(unit))
-	--Gladdy:Debug("INFO", "ARENA_OPPONENT_UPDATE", "- isVisible:", UnitIsVisible(unit))
-	--Gladdy:Debug("INFO", "ARENA_OPPONENT_UPDATE", "- canAttack:", UnitCanAttack("player", unit))
-	--Gladdy:Debug("INFO", "ARENA_OPPONENT_UPDATE", "- current class:", button.class)
-	--Gladdy:Debug("INFO", "ARENA_OPPONENT_UPDATE", "- current race:", button.race)
-
-	if button or pet then
-		if updateReason == "seen" then
-			-- ENEMY_SPOTTED
-			if button then
-				button.stealthed = false
-				Gladdy:SendMessage("ENEMY_STEALTH", unit, false)
-				if not button.class or not button.race then
-					Gladdy:Debug("INFO", "ARENA_OPPONENT_UPDATE", "SpotEnemy", unit)
-					Gladdy:SpotEnemy(unit, true)
-				end
+	if updateReason == "seen" then
+		if button then
+			button.stealthed = false
+			Gladdy:SendMessage("ENEMY_STEALTH", arenaUnit, false)
+			if not button.class or not button.race or not button.spec then
+				Gladdy:SpotEnemy(arenaUnit, true)
 			end
-			if pet then
-				Gladdy:SendMessage("PET_SPOTTED", unit)
-			end
-		elseif updateReason == "unseen" then
-			-- STEALTH
-			if button then
-				button.stealthed = true
-				Gladdy:SendMessage("ENEMY_STEALTH", unit, true)
-			end
-			if pet then
-				Gladdy:SendMessage("PET_STEALTH", unit)
-			end
-		elseif updateReason == "destroyed" then
-			-- LEAVE
-			if button then
-				Gladdy:SendMessage("UNIT_DESTROYED", unit)
-			end
-			if pet then
-				Gladdy:SendMessage("PET_DESTROYED", unit)
-			end
+		end
+		if pet then
+			Gladdy:SendMessage("PET_SPOTTED", petUnit)
+		end
+	elseif updateReason == "unseen" then
+		if button then
+			button.stealthed = true
+			Gladdy:SendMessage("ENEMY_STEALTH", arenaUnit, true)
+		end
+		if pet then
+			Gladdy:SendMessage("PET_STEALTH", petUnit)
+		end
+	elseif updateReason == "destroyed" or updateReason == "cleared" then
+		if button then
+			Gladdy:SendMessage("UNIT_DESTROYED", arenaUnit)
+		end
+		if pet then
+			Gladdy:SendMessage("PET_DESTROYED", petUnit)
 		end
 	end
 end
@@ -360,187 +397,137 @@ Gladdy.cooldownBuffs = {
 /run local f,sn,dt for i=1,2 do f=(i==1 and "HELPFUL"or"HARMFUL")for n=1,30 do sn,_,_,dt=UnitAura("player",n,f) if(not sn)then break end print(sn,dt,dt and dt:len())end end
 --]]
 function EventListener:UNIT_AURA(unit)
-	-- Проверка наличия кнопки
 	local button = Gladdy.buttons[unit]
 	if not button then return end
+	if not button.auras then button.auras = {} end
+	button.auras = {}
+	if not button.lastAuras then button.lastAuras = {} end
 
-	-- Проверка и инициализация необходимых таблиц для аур
-	if not button.auras then
-		button.auras = {}
-	end
-
-	wipe(button.auras)
-
-	if not button.lastAuras then
-		button.lastAuras = {}
-	end
-
-	-- Отправляем сообщения о исчезновении аур
-	--Gladdy:Debug("INFO", "AURA_FADE", unit, AURA_TYPE_BUFF, AURA_TYPE_DEBUFF)
 	Gladdy:SendMessage("AURA_FADE", unit, AURA_TYPE_BUFF)
 	Gladdy:SendMessage("AURA_FADE", unit, AURA_TYPE_DEBUFF)
 
-	-- Проверяем баффы (HELPFUL) и дебаффы (HARMFUL)
 	for i = 1, 2 do
-		if not Gladdy.buttons[unit].class or not Gladdy.buttons[unit].race then
+		if not button.class or not button.race then
 			Gladdy:SpotEnemy(unit, false)
 		end
 		local filter = (i == 1 and "HELPFUL" or "HARMFUL")
-		local auraType = i == 1 and AURA_TYPE_BUFF or AURA_TYPE_DEBUFF
+		local auraType = (i == 1 and AURA_TYPE_BUFF or AURA_TYPE_DEBUFF)
 
-		--Gladdy:Debug("INFO", "UNIT_AURA", "Checking auras with filter:", filter)
 		for n = 1, 40 do
 			local spellName, rank, texture, count, dispelType, duration, expirationTime, unitCaster, _, shouldConsolidate, spellID = UnitAura(unit, n, filter)
-
-			-- Если спелл не найден, заканчиваем обработку
 			if not spellID then
-				--Gladdy:Debug("INFO", "UNIT_AURA", "Found", auraCount, "auras for filter", filter)
 				Gladdy:SendMessage("AURA_GAIN_LIMIT", unit, auraType, n - 1)
 				break
 			end
-
-			-- Проверка на исключения в именах спеллов
 			if Gladdy.exceptionNames[spellID] then
 				spellName = Gladdy.exceptionNames[spellID]
 			end
-
 			if not button.constellation then
 				button.constellation = EventListener:detectConstellation(unit)
-				Gladdy:SendMessage("ENEMY_SPOTTED", unit)
+				if button.class then
+					Gladdy:SendMessage("ENEMY_SPOTTED", unit)
+				end
 			end
-
-			-- Сохраняем информацию об ауре
 			button.auras[spellID] = { auraType, spellID, spellName, texture, duration, expirationTime, count, dispelType }
 
-			-- Определение специализации по ауре
 			if not button.spec and Gladdy.specBuffs and Gladdy.specBuffs[spellName] and unitCaster then
 				local unitPet = string_gsub(unit, "%d$", "pet%1")
 				if UnitIsUnit(unit, unitCaster) or UnitIsUnit(unitPet, unitCaster) then
-					--Gladdy:Debug("INFO", "UNIT_AURA", "Found spec buff:", spellName)
 					self:DetectSpec(unit, Gladdy.specBuffs[spellName])
 				end
 			end
 
-			-- Проверка аур, указывающих на использование кулдаунов
-			if Gladdy.cooldownBuffs and (Gladdy.cooldownBuffs[spellName] or Gladdy.cooldownBuffs[spellID]) and unitCaster then
+			if Gladdy.cooldownBuffs and (Gladdy.cooldownBuffs[spellName] or Gladdy.cooldownBuffs[spellID]) and unitCaster and not (button.lastAuras and button.lastAuras[spellID]) then
 				local cooldownBuff = Gladdy.cooldownBuffs[spellID] or Gladdy.cooldownBuffs[spellName]
-				for arenaUnit,v in pairs(Gladdy.buttons) do
+				for arenaUnit, v in pairs(Gladdy.buttons) do
 					if UnitIsUnit(arenaUnit, unitCaster) then
 						Cooldowns:CooldownUsed(arenaUnit, v.class, cooldownBuff.spellId, cooldownBuff.cd(expirationTime - GetTime()))
 					end
 				end
 			end
-			
-			if Gladdy.cooldownBuffs.racials[spellName] then
-				Gladdy:SendMessage("RACIAL_USED", unit, spellName, Gladdy.cooldownBuffs.racials[spellName].cd(expirationTime - GetTime()), spellName)
+
+			if Gladdy.cooldownBuffs and Gladdy.cooldownBuffs.racials and Gladdy.cooldownBuffs.racials[spellName] then
+				Gladdy:SendMessage("RACIAL_USED", unit)
 			end
 
-			-- Отправляем сообщение о получении ауры
-			--Gladdy:Debug("INFO", "AURA_GAIN", unit, auraType, spellName)
 			Gladdy:SendMessage("AURA_GAIN", unit, auraType, spellID, spellName, texture, duration, expirationTime, count, dispelType, n, unitCaster)
 		end
 	end
 
-	-- check auras
-	for spellID,v in pairs(button.lastAuras) do
+	for spellID, v in pairs(button.lastAuras) do
 		if not button.auras[spellID] then
-			if Gladdy.db.cooldown and Cooldowns.cooldownSpellIds[v[3]] then
-				local spellId = Cooldowns.cooldownSpellIds[v[3]] -- don't use spellId from combatlog, in case of different spellrank
-				if spellID == 16188 or spellID == 17116 then -- Nature's Swiftness (same name for druid and shaman)
-					spellId = spellID
+			if Gladdy.db.cooldown and Cooldowns.cooldownSpellIds and Cooldowns.cooldownSpellIds[v[3]] then
+				local canonical = Cooldowns.cooldownSpellIds[v[3]]
+				if spellID == 16188 or spellID == 17116 then
+					canonical = spellID
 				end
-				--Gladdy:Debug("INFO", "EL:UNIT_AURA Cooldowns:AURA_FADE", unit, spellId)
-				Cooldowns:AURA_FADE(unit, spellId)
-				if spellID == 5384 then -- Feign Death CD Detection needs this
-					Cooldowns:CooldownUsed(unit, Gladdy.buttons[unit].class, 5384)
+				Cooldowns:AURA_FADE(unit, canonical)
+				if spellID == 5384 and button.class then
+					Cooldowns:CooldownUsed(unit, button.class, 5384)
 				end
 			end
 		end
 	end
 
-	-- Очищаем предыдущие ауры и сохраняем текущие
-	wipe(button.lastAuras)
 	button.lastAuras = Gladdy:DeepCopy(button.auras)
-
-	--Gladdy:Debug("INFO", "UNIT_AURA", "End for unit", unit)
-	--Gladdy:Debug("INFO", "UNIT_AURA", "- final class:", button.class)
-	--Gladdy:Debug("INFO", "UNIT_AURA", "- final race:", button.race)
-end
-
-function EventListener:UpdateAuras(unit)
-	local button = Gladdy.buttons[unit]
-	if not button or button.lastAuras then
-		return
-	end
-	for i=1, #button.lastAuras do
-		Gladdy.modules["Auras"]:AURA_GAIN(unit, unpack(button.lastAuras[i]))
-	end
 end
 
 function EventListener:UNIT_SPELLCAST_START(unit)
-	if Gladdy.buttons[unit] then
-		local spellName = UnitCastingInfo(unit)
-		if Gladdy.specSpells[spellName] and not Gladdy.buttons[unit].spec then
-			self:DetectSpec(unit, Gladdy.specSpells[spellName])
-		end
+	local button = Gladdy.buttons[unit]
+	if not button then return end
+	local spellName = UnitCastingInfo(unit)
+	if spellName and Gladdy.specSpells and Gladdy.specSpells[spellName] and not button.spec then
+		self:DetectSpec(unit, Gladdy.specSpells[spellName])
 	end
 end
 
 function EventListener:UNIT_SPELLCAST_CHANNEL_START(unit)
-	if Gladdy.buttons[unit] then
-		local spellName = UnitChannelInfo(unit)
-		if Gladdy.specSpells[spellName] and not Gladdy.buttons[unit].spec then
-			self:DetectSpec(unit, Gladdy.specSpells[spellName])
-		end
+	local button = Gladdy.buttons[unit]
+	if not button then return end
+	local spellName = UnitChannelInfo(unit)
+	if spellName and Gladdy.specSpells and Gladdy.specSpells[spellName] and not button.spec then
+		self:DetectSpec(unit, Gladdy.specSpells[spellName])
 	end
 end
 
 function EventListener:UNIT_SPELLCAST_SUCCEEDED(...)
-	--local unit, castGUID, spellID = ...
-	local unit, spellID, pvp = ...
+	local unit, castGUID, spellID = ...
+	if type(spellID) ~= "number" and type(castGUID) == "number" then
+		spellID = castGUID
+	end
+	if type(spellID) ~= "number" then return end
 
 	unit = Gladdy:GetArenaUnit(unit, true) or unit
-	local Button = Gladdy.buttons[unit]
-	if Button then
-		local unitRace = Button.race
-		local constellation = Button.constellation
-		--local spellName = GetSpellInfo(spellID)
-		local spellName = spellID
+	local button = Gladdy.buttons[unit]
+	if not button then return end
 
-		if Gladdy.exceptionNames[spellID] then
-			spellName = Gladdy.exceptionNames[spellID]
-		end
+	local spellName = select(1, GetSpellInfo(spellID))
+	if spellName and button.spec == nil and Gladdy.specSpells and Gladdy.specSpells[spellName] then
+		self:DetectSpec(unit, Gladdy.specSpells[spellName])
+	end
 
-		-- spec detection
-		if spellName and  Gladdy.specSpells[spellName] and not Button.spec then
-			self:DetectSpec(unit, Gladdy.specSpells[spellName])
-		end
+	if spellID == 42292 then
+		Gladdy:SendMessage("TRINKET_USED", unit)
+	end
 
-		-- trinket
-		--if spellID == 42292 then
-		if spellID == PVP_TRINKET then
-			Gladdy:Debug("INFO", "UNIT_SPELLCAST_SUCCEEDED - TRINKET_USED", unit, spellID)
-			Gladdy:SendMessage("TRINKET_USED", unit)
-		end
+	local constellation = button.constellation
+	if constellation and (constellation.id == spellID or (constellation.alt and constellation.alt[tostring(spellID)])) then
+		Gladdy:SendMessage("RACIAL_USED", unit)
+	end
 
-        -- racial
-        if spellID == GetSpellInfo(375040) or spellID == GetSpellInfo(374994) or spellID == GetSpellInfo(375010) then
-            Gladdy:Debug("INFO", "UNIT_SPELLCAST_SUCCEEDED - RACIAL_USED", unit, spellID)
-            Gladdy:SendMessage("RACIAL_USED", unit)
-        end
-
-		--cooldown
-		local unitClass
-		if (Gladdy:GetCooldownList()[Button.class][unit]) then
-			unitClass = Button.class
-		else
-			unitClass = Button.race
-		end
-		--if spellID ~= 16188 and spellID ~= 17116 and spellID ~= 16166 and spellID ~= 12043 and spellID ~= 5384 then -- Nature's Swiftness CD starts when buff fades
-		if spellID ~= NS and spellID ~= EM and spellID ~= POM and spellID ~= FD then -- Nature's Swiftness CD starts when buff fades
-			Gladdy:Debug("INFO", "UNIT_SPELLCAST_SUCCEEDED", "- CooldownUsed", unit, "spellID:", spellID)
-			Cooldowns:CooldownUsed(unit, unitClass, spellID)
-		end
+	local canonical = spellID
+	if Cooldowns.cooldownSpellIds and spellName and Cooldowns.cooldownSpellIds[spellName] then
+		canonical = Cooldowns.cooldownSpellIds[spellName]
+	end
+	local cooldownList = Gladdy:GetCooldownList()
+	local unitClass
+	if cooldownList and button.class and cooldownList[button.class] and cooldownList[button.class][canonical] then
+		unitClass = button.class
+	elseif cooldownList and button.race and cooldownList[button.race] and cooldownList[button.race][canonical] then
+		unitClass = button.race
+	end
+	if unitClass and spellID ~= 16188 and spellID ~= 17116 and spellID ~= 16166 and spellID ~= 12043 and spellID ~= 5384 then
+		Cooldowns:CooldownUsed(unit, unitClass, canonical)
 	end
 end
 
@@ -548,7 +535,6 @@ function EventListener:DetectSpec(unit, spec)
 	local button = Gladdy.buttons[unit]
 	if (not button or not spec or button.spec) then return end
     spec = L[spec]
-	-- Проверка валидности спеков для каждого класса
 	if button.class == "PALADIN" and not Gladdy:contains(spec, {L["Holy"], L["Retribution"], L["Protection"]}) or
 	   button.class == "SHAMAN" and not Gladdy:contains(spec, {L["Restoration"], L["Enhancement"], L["Elemental"]}) or
 	   button.class == "ROGUE" and not Gladdy:contains(spec, {L["Subtlety"], L["Assassination"], L["Combat"]}) or
@@ -562,7 +548,7 @@ function EventListener:DetectSpec(unit, spec)
 		return
 	end
 	
-	-- Устанавливаем спек только если он еще не установлен
+	-- Set the spec only if it is not set yet
 	if not button.spec then
 		button.spec = spec
 		Gladdy:SendMessage("UNIT_SPEC", unit, spec)

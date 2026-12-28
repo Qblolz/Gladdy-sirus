@@ -29,7 +29,7 @@ local Classicon = Gladdy:NewModule("Class Icon", 81, {
     classIconGroupDirection = "DOWN"
 })
 
-local classIconPath = "Interface\\Addons\\Gladdy\\Images\\Classes\\"
+local classIconPath = "Interface\\AddOns\\Gladdy\\Images\\Classes\\"
 local classIcons = {
     ["DRUID"] = classIconPath .. "inv_misc_monsterclaw_04",
     ["DEATHKNIGHT"] = select(3, GetSpellInfo(49023)), --Might of Mograine
@@ -43,7 +43,7 @@ local classIcons = {
     ["WARRIOR"] = classIconPath .. "inv_sword_27",
 }
 
--- Используем английские ключи напрямую для стабильности
+-- Use English keys directly for stability
 local specIcons = {
     --DRUID
     ["DRUID"] = {

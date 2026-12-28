@@ -12,7 +12,7 @@ local CombatIndicator = Gladdy:NewModule("Combat Indicator", nil, {
     ciWidthFactor = 1,
     ciXOffset = 0,
     ciYOffset = -31,
-    ciBorderStyle = "Interface\\AddOns\\Gladdy\\Images\\Border_rounded_blp.blp",
+    ciBorderStyle = "Interface\\AddOns\\Gladdy\\Images\\Border_rounded_blp",
     ciBorderColor = { r = 0, g = 0, b = 0, a = 1 },
     ciFrameStrata = "HIGH",
     ciFrameLevel = 5,

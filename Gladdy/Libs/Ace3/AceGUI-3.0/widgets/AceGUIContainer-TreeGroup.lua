@@ -227,7 +227,13 @@ local function OnScrollValueChanged(frame, value)
 	if frame.obj.noupdate then return end
 	local self = frame.obj
 	local status = self.status or self.localstatus
-	status.scrollvalue = value
+	local rounded = floor((value or 0) + 0.5)
+	if rounded ~= value then
+		frame.obj.noupdate = true
+		frame:SetValue(rounded)
+		frame.obj.noupdate = nil
+	end
+	status.scrollvalue = rounded
 	self:RefreshTree()
 	AceGUI:ClearFocus()
 end
@@ -417,6 +423,16 @@ local methods = {
 
 		local first, last
 
+		local scrollvalue = floor((status.scrollvalue or 0) + 0.5)
+		if scrollvalue < 0 then scrollvalue = 0 end
+		if numlines > maxlines then
+			local maxscroll = numlines - maxlines
+			if scrollvalue > maxscroll then scrollvalue = maxscroll end
+		else
+			scrollvalue = 0
+		end
+		status.scrollvalue = scrollvalue
+
 		scrollToSelection = status.scrollToSelection
 		status.scrollToSelection = nil
 
@@ -488,7 +504,9 @@ local methods = {
 				end
 			end
 
-			UpdateButton(button, line, status.selected == line.uniquevalue, line.hasChildren, groupstatus[line.uniquevalue] )
+			if line then
+				UpdateButton(button, line, status.selected == line.uniquevalue, line.hasChildren, groupstatus[line.uniquevalue] )
+			end
 			button:Show()
 			buttonnum = buttonnum + 1
 		end

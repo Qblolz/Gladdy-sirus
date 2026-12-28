@@ -118,7 +118,7 @@ function Clicks:SetupAttribute(button, key, mod, action, spell)
 
     if (action == "macro") then
         attr = mod .. "macrotext" .. key
-        text = spell:gsub("%*arena%*", button.unit)
+        text = (spell or ""):gsub("%*arena%*", button.unit)
         button.secure:SetAttribute(mod .. "type" .. key, "macro")
     elseif (action ~= "disabled") then
         if (action == "target") then
@@ -130,11 +130,17 @@ function Clicks:SetupAttribute(button, key, mod, action, spell)
         elseif (action == "spell") then
             attr = mod .. "type" .. key
             text = "spell"
-            button.secure:SetAttribute(mod .. "spell" .. key, spell)
+            button.secure:SetAttribute(mod .. "spell" .. key, spell or "")
         end
     end
 
-    button.secure:SetAttribute(attr, text)
+    if attr ~= "" then
+        button.secure:SetAttribute(attr, text)
+    elseif action == "disabled" and key ~= "" then
+        button.secure:SetAttribute((mod or "") .. "type" .. key, nil)
+        button.secure:SetAttribute((mod or "") .. "macrotext" .. key, nil)
+        button.secure:SetAttribute((mod or "") .. "spell" .. key, nil)
+    end
 end
 
 local buttons = { ["1"] = L["Left button"], ["2"] = L["Right button"], ["3"] = L["Middle button"], ["4"] = L["Button 4"], ["5"] = L["Button 5"] }

@@ -25,6 +25,8 @@ local type = _G.type
 local GetSpellInfo = _G.GetSpellInfo
 local GetSpellLink = _G.GetSpellLink
 local GetSpellName = _G.GetSpellName
+local GetSpellBookItemName = _G.GetSpellBookItemName
+local GetSpellBookItemInfo = _G.GetSpellBookItemInfo
 local GetSpellTabInfo = _G.GetSpellTabInfo
 
 local IsSpellInRange = _G.IsSpellInRange
@@ -98,11 +100,25 @@ local function UpdateBook(bookType)
 	wipe(blacklistedIDs)
 
 	for spellBookID = 1, max do
-		local spellName, rank = GetSpellName(spellBookID, bookType)
+		local spellName, rank
+		if GetSpellName then
+			spellName, rank = GetSpellName(spellBookID, bookType)
+		elseif GetSpellBookItemName then
+			spellName, rank = GetSpellBookItemName(spellBookID, bookType)
+		end
 
-		if spellName and (rank == "" or rank:match("%d+")) then
-			local link = GetSpellLink(spellName, rank)
-			local spellID = tonumber(link and link:gsub("|", "||"):match("spell:(%d+)"))
+		if spellName and (not rank or rank == "" or rank:match("%d+")) then
+			local spellID
+			if GetSpellBookItemInfo then
+				local itemType, id = GetSpellBookItemInfo(spellBookID, bookType)
+				if itemType ~= "FLYOUT" and type(id) == "number" then
+					spellID = id
+				end
+			end
+			if not spellID and GetSpellLink then
+				local link = GetSpellLink(spellBookID, bookType)
+				spellID = tonumber(link and link:gsub("|", "||"):match("spell:(%d+)"))
+			end
 
 			if spellName then
 				spellsByName[strlower(spellName)] = spellBookID

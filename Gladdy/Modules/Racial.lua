@@ -1,4 +1,4 @@
-local ceil, str_gsub = ceil, string.gsub
+local ceil, str_gsub = math.ceil, string.gsub
 
 local CreateFrame = CreateFrame
 local GetTime = GetTime
@@ -49,8 +49,8 @@ local List_constellations = {
 	[20] = 371793, -- Eredar
 	[21] = 371810, -- ZandalariTroll
 	[22] = 371797, -- Lightforged
-	[22] = 371790, -- Dracthyr
-	[23] = "None"
+	[23] = 371790, -- Dracthyr
+	[24] = "None",
 }
 
 function Racial:Initialize()
@@ -91,7 +91,7 @@ function Racial:ResetUnit(unit)
 end
 
 function Racial:CreateFrame(unit)
-	-- Создаем фрейм иконки с помощью утилиты
+	-- Create the icon frame using the helper
 	local racial = Gladdy:CreateIconFrame(Gladdy.buttons[unit], "GladdyRacialButton" .. unit, {
 		frameStrata = Gladdy.db.racialFrameStrata,
 		frameLevel = Gladdy.db.racialFrameLevel,
@@ -106,12 +106,16 @@ function Racial:CreateFrame(unit)
 		disableCircle = Gladdy.db.racialDisableCircle
 	})
 
-	-- Устанавливаем размеры
+	-- Set dimensions
 	racial:SetWidth(Gladdy.db.racialSize)
 	racial:SetHeight(Gladdy.db.racialSize)
 
-	-- Сохраняем фрейм
+	-- Store the frame
+	racial.unit = unit
 	self.frames[unit] = racial
+	if Gladdy.buttons[unit] then
+		Gladdy.buttons[unit].racial = racial
+	end
 end
 
 function Racial:UpdateFrame(unit)
@@ -132,17 +136,17 @@ function Racial:UpdateFrame(unit)
 		fontEnabled = Gladdy.db.racialFontEnabled
 	})
 
-	-- Обновляем размеры
+	-- Update dimensions
 	local width, height = Gladdy.db.racialSize * Gladdy.db.racialWidthFactor, Gladdy.db.racialSize
 	racial:SetWidth(width)
 	racial:SetHeight(height)
 
-	-- Обновляем позицию
+	-- Update position
 	if not Gladdy.db.racialGroup or unit == "arena1" then
 		Gladdy:SetPosition(racial, unit, "racialXOffset", "racialYOffset", Racial)
 	end
 
-	-- Обновляем группировку
+	-- Update grouping
 	if Gladdy.db.racialGroup then
 		if unit ~= "arena1" then
 			local previousUnit = "arena" .. str_gsub(unit, "arena", "") - 1
@@ -159,7 +163,7 @@ function Racial:UpdateFrame(unit)
 		end
 	end
 
-	-- Создаем мувер для первой арены
+	-- Create a mover for arena1
 	if unit == "arena1" then
 		Gladdy:CreateMover(racial, "racialXOffset", "racialYOffset", L["Racial"],
 			{"TOPLEFT", "TOPLEFT"},
@@ -167,7 +171,7 @@ function Racial:UpdateFrame(unit)
 			0, 0, "racialEnabled")
 	end
 
-	-- Показываем/скрываем в зависимости от настроек
+	-- Show or hide depending on settings
 	if Gladdy.db.racialEnabled then
 		racial:Show()
 	else
@@ -196,22 +200,12 @@ function Racial:ENEMY_SPOTTED(unit)
 	racial:Show()
 end
 
-function Racial:RACIAL_USED(unit, expirationTime, spellId)
+function Racial:RACIAL_USED(unit)
 	if (not Gladdy.db.racialEnabled) then return end
-
 	local racial = self.frames[unit]
 	local button = Gladdy.buttons[unit]
-	local constellation = button.constellation
-	if (not racial or not button or not button.constellation or not Gladdy.db.racialEnabled) then
-		return
-	end
-
-	if expirationTime and constellation.id ~= spellId then
-		return
-	end
-
-	local startTime = expirationTime or GetTime()
-	Racial:Used(unit, startTime, constellation.cd)
+	if not racial or not button or not button.constellation then return end
+	Racial:Used(unit, GetTime(), button.constellation.cd or 120)
 end
 
 function Racial:TRINKET_USED(unit) -- Wrath only
@@ -222,19 +216,11 @@ function Racial:TRINKET_USED(unit) -- Wrath only
 	if (not racial or not button or not button.constellation) then
 		return
 	end
-	-- human
-	if button.constellation.id == 371796 then
-		if racial.active and racial.timeLeft >= 90 then
-			-- do nothing
-		else
-			self:Used(unit, GetTime(), 90)
-		end
-	--scourge
-	elseif button.constellation.id == 371804 then
-		if racial.active and racial.timeLeft >= 60 then
-			-- do nothing
-		else
-			self:Used(unit, GetTime(), 60)
+	-- Human and Scourge constellations share a 90s cooldown with the PvP trinket (ATT constellationsShare)
+	if button.constellation.id == 371796 or button.constellation.id == 371804 then
+		local shared = button.constellation.sharedCD or 90
+		if not (racial.active and racial.timeLeft and racial.timeLeft >= shared) then
+			self:Used(unit, GetTime(), shared)
 		end
 	end
 end
@@ -247,6 +233,9 @@ function Racial:Used(unit, startTime, duration)
 		racial.timeLeft = duration
 		if not Gladdy.db.racialDisableCircle then
 			racial.cooldown:SetCooldown(startTime, duration)
+			racial.cooldown:Show()
+		else
+			racial.cooldown:Hide()
 		end
 		racial.active = true
 	end

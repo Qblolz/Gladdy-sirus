@@ -1,4 +1,4 @@
-local pairs,ipairs,tbl_sort,tinsert,format,rand = pairs,ipairs,table.sort,tinsert,format,math.random
+local pairs,ipairs,tbl_sort,tinsert,format,rand = pairs,ipairs,table.sort,tinsert,string.format,math.random
 local str_gsub = string.gsub
 
 local GetSpellInfo = GetSpellInfo
@@ -201,12 +201,12 @@ function Diminishings:UpdateFrame(unit)
 	drFrame:SetFrameStrata(Gladdy.db.drFrameStrata)
 	drFrame:SetFrameLevel(Gladdy.db.drFrameLevel)
 
-	-- Обновляем позицию
+	-- Update position
 	if not Gladdy.db.drGroup or unit == "arena1" then
 		Gladdy:SetPosition(drFrame, unit, "drXOffset", "drYOffset", Diminishings)
 	end
 
-	-- Обновляем группировку
+	-- Update grouping
 	if Gladdy.db.drGroup then
 		if unit ~= "arena1" then
 			local previousUnit = "arena" .. str_gsub(unit, "arena", "") - 1
@@ -223,7 +223,7 @@ function Diminishings:UpdateFrame(unit)
 		end
 	end
 
-	-- Создаем мувер для первой арены
+	-- Create a mover for arena1
 	if unit == "arena1" then
 		Gladdy:CreateMover(drFrame, "drXOffset", "drYOffset", L["Diminishings"],
 			Gladdy.db.drGrowDirection == "RIGHT" and {"TOPLEFT", "TOPLEFT"} or {"TOPRIGHT", "TOPRIGHT"},
@@ -232,7 +232,7 @@ function Diminishings:UpdateFrame(unit)
 			0, 0, "drEnabled")
 	end
 
-	-- Обновляем иконки
+	-- Update icons
 	for i = 1, 16 do
 		local icon = drFrame["icon" .. i]
 		icon:SetWidth(Gladdy.db.drIconSize * Gladdy.db.drWidthFactor)
@@ -992,7 +992,8 @@ function Diminishings:GetDRIcons(category)
 	local icons = {}
 	for k,v in pairs(DRData:GetSpells()) do
 		if v == category then
-			icons[select(3, GetSpellInfo(k))] = format("|T%s:20|t %s", select(3, GetSpellInfo(k)), select(1, GetSpellInfo(k)))
+			local iconTexture = select(3, GetSpellInfo(k)) or "Interface\\Icons\\INV_Misc_QuestionMark"
+icons[iconTexture] = format("|T%s:20|t %s", iconTexture, select(1, GetSpellInfo(k)) or ("Spell #" .. tostring(k)))
 		end
 	end
 	return icons

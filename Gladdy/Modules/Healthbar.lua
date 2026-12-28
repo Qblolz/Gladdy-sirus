@@ -111,13 +111,14 @@ function Healthbar:CreateFrame(unit)
     self.frames[unit] = healthBar
     button.healthBar = healthBar
     self:ResetUnit(unit)
-    healthBar:RegisterUnitEvent("UNIT_HEALTH", unit)
-    healthBar:RegisterUnitEvent("UNIT_MAXHEALTH", unit)
-    healthBar:RegisterUnitEvent("UNIT_NAME_UPDATE", unit)
+    healthBar:RegisterEvent("UNIT_HEALTH")
+    healthBar:RegisterEvent("UNIT_MAXHEALTH")
+    healthBar:RegisterEvent("UNIT_NAME_UPDATE")
     healthBar:SetScript("OnEvent", Healthbar.OnEvent)
 end
 
 function Healthbar.OnEvent(self, event, unit)
+    if not unit or unit ~= self.unit then return end
     if event == "UNIT_HEALTH" or event == "UNIT_MAXHEALTH" then
         local isDead = UnitExists(unit) and UnitIsDead(unit) and not Gladdy:isFeignDeath(unit)
         if isDead then
@@ -149,7 +150,7 @@ end
 local rMax, gMax, bMax, rMid, gMid, bMid, rMin, gMin, bMin, rNow, gNow, bNow, percentage, factor, stealthAlpha
 function Healthbar:SetHealthStatusBarColor(unit, health, healthMax)
     local button = Gladdy.buttons[unit]
-    if not button or not health or not healthMax then
+    if not button or not health or not healthMax or healthMax <= 0 then
         return
     end
 
@@ -195,16 +196,20 @@ function Healthbar:SetHealthStatusBarColor(unit, health, healthMax)
         end
     end
     if button.class and Gladdy.db.healthBarClassColored then
+        local classColor = RAID_CLASS_COLORS and RAID_CLASS_COLORS[button.class] or { r = 1, g = 1, b = 1 }
         healthBar.hp:SetStatusBarColor(
-                RAID_CLASS_COLORS[button.class].r / healthBar.hp.oorFactor,
-                RAID_CLASS_COLORS[button.class].g / healthBar.hp.oorFactor,
-                RAID_CLASS_COLORS[button.class].b / healthBar.hp.oorFactor, 1)
+                classColor.r / healthBar.hp.oorFactor,
+                classColor.g / healthBar.hp.oorFactor,
+                classColor.b / healthBar.hp.oorFactor, 1)
     end
 end
 
 function Healthbar:SetHealthText(healthBar, health, healthMax)
     local healthText = ""
-    local healthPercentage = health and healthMax and floor(health * 100 / healthMax)
+    local healthPercentage
+    if health and healthMax and healthMax > 0 then
+        healthPercentage = floor(health * 100 / healthMax)
+    end
 
     if health == 0 and UnitExists(healthBar.unit) and UnitIsDeadOrGhost(healthBar.unit) and not Gladdy:isFeignDeath(healthBar.unit) then
         self:UNIT_DEATH(healthBar.unit)
@@ -229,7 +234,7 @@ function Healthbar:SetText(unit, health, healthMax, status)
             if Gladdy.db.healthNameToArenaId then
                 button.healthBar.nameText:SetText(str_gsub(unit, "arena", ""))
             else
-                button.healthBar.nameText:SetText(Gladdy.buttons[unit].name)
+                button.healthBar.nameText:SetText(Gladdy.buttons[unit].name or "")
             end
         end
         if status then
@@ -351,9 +356,17 @@ function Healthbar:ENEMY_SPOTTED(unit)
         local health = UnitHealth(unit)
         local healthMax = UnitHealthMax(unit)
         
-        -- Если значения не получены, пробуем еще раз через небольшую задержку
+        -- If values are not ready yet, retry shortly (but do not loop for dead units)
         if not health or not healthMax or health == 0 or healthMax == 0 then
-            C_Timer:After(0.1, function()
+            if UnitIsDead(unit) or UnitIsDeadOrGhost(unit) then
+                healthBar.hp:SetMinMaxValues(0, 100)
+                healthBar.hp:SetValue(0)
+                healthBar.hp.current = 0
+                healthBar.hp.max = 100
+                Healthbar:SetText(unit, 0, 100, L["DEAD"])
+                return
+            end
+            C_Timer.After(0.1, function()
                 Healthbar:ENEMY_SPOTTED(unit)
             end)
             return

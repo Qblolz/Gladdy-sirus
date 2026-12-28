@@ -18,7 +18,7 @@ local ShadowsightTimer = Gladdy:NewModule("Shadowsight Timer", nil, {
     shadowsightTimerX = 0,
     shadowsightTimerY = 0,
     shadowsightAnnounce = true,
-    shadowsightTimerStartTime = 61,
+    shadowsightTimerStartTime = 91,
     shadowsightTimerResetTime = 61,
     shadowsightTimerShowTwoTimer = false,
     shadowsightTimerFrameStrata = "HIGH",
@@ -91,7 +91,7 @@ function ShadowsightTimer:CreateTimerFrame(anchor, name, points)
 end
 
 function ShadowsightTimer:CreateAnchor()
-    self.anchor = CreateFrame("Frame")
+    self.anchor = CreateFrame("Frame", nil, UIParent)
     self.anchor:SetMovable(true)
     self.anchor:EnableMouse(true)
     self.anchor:SetWidth(35)
@@ -331,13 +331,11 @@ function ShadowsightTimer:GetOptions()
         shadowsightTimerEnabled = Gladdy:option({
             type = "toggle",
             name = L["Enabled"],
-            --desc = L["Turns countdown before the start of an arena match on/off."],
             order = 3,
         }),
         shadowsightTimerLocked = Gladdy:option({
             type = "toggle",
             name = L["Locked"],
-            --desc = L["Turns countdown before the start of an arena match on/off."],
             order = 4,
             disabled = function() return not Gladdy.db.shadowsightTimerEnabled end,
         }),
@@ -350,7 +348,6 @@ function ShadowsightTimer:GetOptions()
         shadowsightAnnounce = Gladdy:option({
             type = "toggle",
             name = L["Announce"],
-            --desc = L["Turns countdown before the start of an arena match on/off."],
             order = 6,
             disabled = function() return not Gladdy.db.shadowsightTimerEnabled end,
         }),

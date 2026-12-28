@@ -99,15 +99,10 @@ function Powerbar:CreateFrame(unit)
     self.frames[unit] = powerBar
     self:ResetUnit(unit)
     powerBar.unit = unit
-    powerBar:RegisterUnitEvent("UNIT_ENERGY", unit)
-    powerBar:RegisterUnitEvent("UNIT_RAGE", unit)
-    powerBar:RegisterUnitEvent("UNIT_MANA", unit)
-    powerBar:RegisterUnitEvent("UNIT_RUNIC_POWER", unit)
-    powerBar:RegisterUnitEvent("UNIT_MAXENERGY", unit)
-    powerBar:RegisterUnitEvent("UNIT_MAXRAGE", unit)
-    powerBar:RegisterUnitEvent("UNIT_MAXMANA", unit)
-    powerBar:RegisterUnitEvent("UNIT_MAXRUNIC_POWER", unit)
-    powerBar:RegisterUnitEvent("UNIT_DISPLAYPOWER", unit)
+    powerBar:RegisterEvent("UNIT_POWER")
+    powerBar:RegisterEvent("UNIT_POWER_FREQUENT")
+    powerBar:RegisterEvent("UNIT_MAXPOWER")
+    powerBar:RegisterEvent("UNIT_DISPLAYPOWER")
     powerBar:SetScript("OnEvent", Powerbar.OnEvent)
 end
 
@@ -120,27 +115,9 @@ function Powerbar:UpdateFrame(unit)
 
     if not Gladdy.db.powerBarEnabled then
         powerBar:Hide()
-        powerBar:UnregisterEvent("UNIT_ENERGY", unit)
-        powerBar:UnregisterEvent("UNIT_RAGE", unit)
-        powerBar:UnregisterEvent("UNIT_MANA", unit)
-        powerBar:UnregisterEvent("UNIT_RUNIC_POWER", unit)
-        powerBar:UnregisterEvent("UNIT_MAXENERGY", unit)
-        powerBar:UnregisterEvent("UNIT_MAXRAGE", unit)
-        powerBar:UnregisterEvent("UNIT_MAXMANA", unit)
-        powerBar:UnregisterEvent("UNIT_MAXRUNIC_POWER", unit)
-        powerBar:UnregisterEvent("UNIT_DISPLAYPOWER", unit)
         powerBar:SetScript("OnEvent", nil)
         return
     else
-        powerBar:RegisterUnitEvent("UNIT_ENERGY", unit)
-        powerBar:RegisterUnitEvent("UNIT_RAGE", unit)
-        powerBar:RegisterUnitEvent("UNIT_MANA", unit)
-        powerBar:RegisterUnitEvent("UNIT_RUNIC_POWER", unit)
-        powerBar:RegisterUnitEvent("UNIT_MAXENERGY", unit)
-        powerBar:RegisterUnitEvent("UNIT_MAXRAGE", unit)
-        powerBar:RegisterUnitEvent("UNIT_MAXMANA", unit)
-        powerBar:RegisterUnitEvent("UNIT_MAXRUNIC_POWER", unit)
-        powerBar:RegisterUnitEvent("UNIT_DISPLAYPOWER", unit)
         powerBar:SetScript("OnEvent", Powerbar.OnEvent)
         powerBar:Show()
     end
@@ -177,9 +154,13 @@ function Powerbar:UpdateFrame(unit)
 end
 
 function Powerbar.OnEvent(powerBar, event, unit)
-    powerBar.energy.powerType = select(1, UnitPowerType(unit))
-    powerBar.energy.current, powerBar.energy.max = UnitPower(unit, powerBar.energy.powerType, true), UnitPowerMax(unit, powerBar.energy.powerType, true)
-    Powerbar:SetPower(powerBar, unit, powerBar.energy.current, powerBar.energy.max, powerBar.energy.powerType)
+    if not unit or unit ~= powerBar.unit then return end
+    if not Gladdy.db.powerBarEnabled then return end
+    local powerType = select(1, UnitPowerType(unit))
+    powerBar.energy.powerType = powerType
+    powerBar.energy.current = UnitPower(unit, powerType)
+    powerBar.energy.max = UnitPowerMax(unit, powerType)
+    Powerbar:SetPower(powerBar, unit, powerBar.energy.current, powerBar.energy.max, powerType)
 end
 
 function Powerbar:SetText(unit, power, powerMax, status)
@@ -192,8 +173,8 @@ function Powerbar:SetText(unit, power, powerMax, status)
         powerBar.powerText:SetText(Gladdy:SetTag(unit, Gladdy.db.powerTextRight, power, powerMax, status))
         powerBar.raceText:SetText(Gladdy:SetTag(unit, Gladdy.db.powerTextLeft, power, powerMax, status))
     else
-        if power then
-            local powerPercentage = floor(power * 100 / powerMax)
+        if power and powerMax then
+            local powerPercentage = powerMax > 0 and floor(power * 100 / powerMax) or 0
             local powerText
             if (Gladdy.db.powerActual) then
                 powerText = powerMax > 999 and ("%.1fk"):format(power / 1000) or power
@@ -216,7 +197,7 @@ function Powerbar:SetText(unit, power, powerMax, status)
             powerBar.powerText:SetText(powerText)
         end
 
-        local raceText = Gladdy.db.powerShowRace and button.raceLoc or ""
+        local raceText = (Gladdy.db.powerShowRace and button.raceLoc) or ""
         if (button.spec and Gladdy.db.powerShowSpec) then
             raceText = button.spec .. " " .. raceText
         end
@@ -225,6 +206,9 @@ function Powerbar:SetText(unit, power, powerMax, status)
 end
 
 function Powerbar:SetPower(powerBar, unit, power, powerMax, powerType, status)
+    power = power or 0
+    powerMax = powerMax or 0
+    if powerMax < 1 then powerMax = 1 end
     Powerbar:SetText(unit, power, powerMax, status)
     powerBar.energy.current = power
     powerBar.energy.max = powerMax
@@ -288,9 +272,11 @@ function Powerbar:ENEMY_SPOTTED(unit)
     end
 
     if UnitExists(unit) then
-        powerBar.energy.powerType = select(1, UnitPowerType(unit))
-        powerBar.energy.current, powerBar.energy.max = UnitPower(unit, powerBar.energy.powerType, true), UnitPowerMax(unit, powerBar.energy.powerType, true)
-        Powerbar:SetPower(powerBar, unit, powerBar.energy.current, powerBar.energy.max, powerBar.energy.powerType)
+        local powerType = select(1, UnitPowerType(unit))
+        powerBar.energy.powerType = powerType
+        powerBar.energy.current = UnitPower(unit, powerType)
+        powerBar.energy.max = UnitPowerMax(unit, powerType)
+        Powerbar:SetPower(powerBar, unit, powerBar.energy.current, powerBar.energy.max, powerType)
     end
 end
 
@@ -301,7 +287,7 @@ function Powerbar:UNIT_SPEC(unit, spec)
         return
     end
 
-    if UnitExists(unit) then
+    if UnitExists(unit) and powerBar.energy.current and powerBar.energy.max then
         Powerbar:SetPower(powerBar, unit, powerBar.energy.current, powerBar.energy.max, powerBar.energy.powerType)
     end
 end

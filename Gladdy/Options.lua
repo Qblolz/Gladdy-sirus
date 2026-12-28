@@ -1,12 +1,12 @@
 local type, pairs, tinsert, tsort = type, pairs, table.insert, table.sort
 local tostring, str_match, tonumber, str_format = tostring, string.match, tonumber, string.format
-local ceil, floor = ceil, floor
+local ceil, floor = math.ceil, math.floor
 local ReloadUI = ReloadUI
 
 local GetSpellInfo = GetSpellInfo
 local LOCALIZED_CLASS_NAMES_MALE = LOCALIZED_CLASS_NAMES_MALE
 local CLASS_ICON_TCOORDS = CLASS_ICON_TCOORDS
-local AURA_TYPE_DEBUFF, AURA_TYPE_BUFF = AURA_TYPE_DEBUFF, AURA_TYPE_BUFF
+local AURA_TYPE_DEBUFF, AURA_TYPE_BUFF = "DEBUFF", "BUFF"
 
 
 local Gladdy = LibStub("Gladdy")
@@ -72,31 +72,45 @@ SlashCmdList["GLADDY"] = function(msg)
         Gladdy:ShowOptions()
     elseif (msg == "reset") then
         Gladdy.dbi:ResetProfile()
+    elseif (msg == "totemtest" or msg == "testtotem") then
+        if not Gladdy.db.npTotems then
+            Gladdy.db.npTotems = true
+        end
+        Gladdy.db.npTotemTestMode = not Gladdy.db.npTotemTestMode
+        local totems = Gladdy.modules["Totem Plates"]
+        if totems and totems.UpdateFrameOnce then
+            totems:UpdateFrameOnce()
+        end
+        if totems and totems.RefreshNamePlates then
+            totems:RefreshNamePlates()
+        end
+        Gladdy:Print(L["Totem test mode"], Gladdy.db.npTotemTestMode and L["enabled"] or L["disabled"])
     elseif (msg == "hide") then
         Gladdy:Reset()
         Gladdy:HideFrame()
     elseif (msg == "debug") then
         Gladdy.debug = not Gladdy.debug
-        Gladdy:Print("Debug mode", Gladdy.debug and "enabled" or "disabled")
+        Gladdy:Print(L["Debug mode"], Gladdy.debug and L["enabled"] or L["disabled"])
     elseif (str_match(msg, "debug (%w+)")) then
         local level = str_match(msg, "debug (%w+)")
         if level == "error" then
             Gladdy.logLevel = Gladdy.LOG_LEVELS.ERROR
-            Gladdy:Print("Log level set to ERROR")
+            Gladdy:Print(L["Log level set to"], "ERROR")
         elseif level == "warn" then
             Gladdy.logLevel = Gladdy.LOG_LEVELS.WARN
-            Gladdy:Print("Log level set to WARN")
+            Gladdy:Print(L["Log level set to"], "WARN")
         elseif level == "info" then
             Gladdy.logLevel = Gladdy.LOG_LEVELS.INFO
-            Gladdy:Print("Log level set to INFO")
+            Gladdy:Print(L["Log level set to"], "INFO")
         else
-            Gladdy:Print("Invalid log level. Use: error, warn, info")
+            Gladdy:Print(L["Invalid log level. Use: error, warn, info"])
         end
     else
         Gladdy:Print(L["Valid slash commands are:"])
         Gladdy:Print("/gladdy ui")
         Gladdy:Print("/gladdy test")
         Gladdy:Print("/gladdy test [1-5]")
+        Gladdy:Print("/gladdy totemtest")
         Gladdy:Print("/gladdy hide")
         Gladdy:Print("/gladdy reset")
         Gladdy:Print("/gladdy debug")
@@ -165,10 +179,12 @@ local function setOpt(info, value)
     local key = info.arg or info[#info]
     Gladdy.dbi.profile[key] = value
     Gladdy:UpdateFrame()
-    if Gladdy.db.hideBlizzard == "always" then
-        SetCVar("showArenaEnemyFrames", 0)
-    elseif Gladdy.db.hideBlizzard == "never" then
-        SetCVar("showArenaEnemyFrames", 1)
+    if SetCVar then
+        if Gladdy.db.hideBlizzard == "always" then
+            pcall(SetCVar, "showArenaEnemyFrames", 0)
+        elseif Gladdy.db.hideBlizzard == "never" then
+            pcall(SetCVar, "showArenaEnemyFrames", 1)
+        end
     end
 end
 local function getColorOpt(info)
@@ -272,8 +288,8 @@ function Gladdy:SetupOptions()
                         set = function(info, value)
                             Gladdy.db.locale = value
                             
-                            -- Сохраняем настройки и перезагружаем интерфейс
-                            -- Локализация будет применена при следующей загрузке
+                            -- Save settings and reload the interface
+                            -- Localization will be applied on the next load
                             ReloadUI()
                         end,
                         width = "full",
@@ -354,7 +370,7 @@ function Gladdy:SetupOptions()
                 order = 5,
                 width = 1,
                 type = "description",
-                name = "     " .. Gladdy.version
+                name = "     " .. Gladdy.version .. "\n|cff808080Sirus Reborn: Qb (qblolz)|r"
             },
             general = {
                 type = "group",
@@ -470,9 +486,10 @@ function Gladdy:SetupOptions()
                                             local b = Gladdy.db.cooldownDisableCircle
                                             local c = Gladdy.db.trinketDisableCircle
                                             local d = Gladdy.db.drDisableCircle
-                                            local e = Gladdy.db.buffsDisableCircle
+                                            local e = Gladdy.db.buffsBuffsDisableCircle
+                                            local e2 = Gladdy.db.buffsDebuffsDisableCircle
                                             local f = Gladdy.db.racialDisableCircle
-                                            if (a == b and a == c and a == d and a == e and a == f) then
+                                            if (a == b and a == c and a == d and a == e and a == e2 and a == f) then
                                                 return a
                                             else
                                                 return ""
@@ -483,7 +500,8 @@ function Gladdy:SetupOptions()
                                             Gladdy.db.cooldownDisableCircle = value
                                             Gladdy.db.trinketDisableCircle = value
                                             Gladdy.db.drDisableCircle = value
-                                            Gladdy.db.buffsDisableCircle = value
+                                            Gladdy.db.buffsBuffsDisableCircle = value
+                                            Gladdy.db.buffsDebuffsDisableCircle = value
                                             Gladdy.db.racialDisableCircle = value
                                             Gladdy:UpdateFrame()
                                         end,
@@ -501,9 +519,10 @@ function Gladdy:SetupOptions()
                                             local b = Gladdy.db.drCooldownAlpha
                                             local c = Gladdy.db.auraCooldownAlpha
                                             local d = Gladdy.db.trinketCooldownAlpha
-                                            local e = Gladdy.db.buffsCooldownAlpha
+                                            local e = Gladdy.db.buffsBuffsCooldownAlpha
+                                            local e2 = Gladdy.db.buffsDebuffsCooldownAlpha
                                             local f = Gladdy.db.racialCooldownAlpha
-                                            if (a == b and a == c and a == d and a == e and a == f) then
+                                            if (a == b and a == c and a == d and a == e and a == e2 and a == f) then
                                                 return a
                                             else
                                                 return ""
@@ -514,7 +533,8 @@ function Gladdy:SetupOptions()
                                             Gladdy.db.drCooldownAlpha = value
                                             Gladdy.db.auraCooldownAlpha = value
                                             Gladdy.db.trinketCooldownAlpha = value
-                                            Gladdy.db.buffsCooldownAlpha = value
+                                            Gladdy.db.buffsBuffsCooldownAlpha = value
+                                            Gladdy.db.buffsDebuffsCooldownAlpha = value
                                             Gladdy.db.racialCooldownAlpha = value
                                             Gladdy:UpdateFrame()
                                         end
@@ -546,7 +566,8 @@ function Gladdy:SetupOptions()
                                         values = AceGUIWidgetLSMlists.font,
                                         get = function(info)
                                             local a = Gladdy.db.auraFont
-                                            local b = Gladdy.db.buffsFont
+                                            local b = Gladdy.db.buffsBuffsFont
+                                            local b2 = Gladdy.db.buffsDebuffsFont
                                             local c = Gladdy.db.castBarFont
                                             local d = Gladdy.db.cooldownFont
                                             local e = Gladdy.db.drFont
@@ -556,7 +577,7 @@ function Gladdy:SetupOptions()
                                             local i = Gladdy.db.racialFont
                                             local j = Gladdy.db.npTremorFont
                                             local k = Gladdy.db.trinketFont
-                                            if (a == b and a == c and a == d and a == e and a == f
+                                            if (a == b and a == b2 and a == c and a == d and a == e and a == f
                                                     and a == g and a == h and a == i and a == j and a == k) then
                                                 return a
                                             else
@@ -565,7 +586,8 @@ function Gladdy:SetupOptions()
                                         end,
                                         set = function(info, value)
                                             Gladdy.db.auraFont = value
-                                            Gladdy.db.buffsFont = value
+                                            Gladdy.db.buffsBuffsFont = value
+                                            Gladdy.db.buffsDebuffsFont = value
                                             Gladdy.db.castBarFont = value
                                             Gladdy.db.cooldownFont = value
                                             Gladdy.db.drFont = value
@@ -594,7 +616,7 @@ function Gladdy:SetupOptions()
                                                     and a.r == d.r and a.g == d.g and a.b == d.b and a.a == d.a) then
                                                 return a.r, a.g, a.b, a.a
                                             else
-                                                return { r = 0, g = 0, b = 0, a = 0 }
+                                                return 0, 0, 0, 0
                                             end
                                         end,
                                         set = function(info, r, g, b, a)
@@ -614,21 +636,24 @@ function Gladdy:SetupOptions()
                                         hasAlpha = true,
                                         get = function(info)
                                             local a = Gladdy.db.auraFontColor
-                                            local b = Gladdy.db.buffsFontColor
+                                            local b = Gladdy.db.buffsBuffsFontColor
+                                            local b2 = Gladdy.db.buffsDebuffsFontColor
                                             local c = Gladdy.db.cooldownFontColor
                                             local d = Gladdy.db.drFontColor
                                             if (a.r == b.r and a.g == b.g and a.b == b.b and a.a == b.a
+                                                    and a.r == b2.r and a.g == b2.g and a.b == b2.b and a.a == b2.a
                                                     and a.r == c.r and a.g == c.g and a.b == c.b and a.a == c.a
                                                     and a.r == d.r and a.g == d.g and a.b == d.b and a.a == d.a) then
                                                 return a.r, a.g, a.b, a.a
                                             else
-                                                return { r = 0, g = 0, b = 0, a = 0 }
+                                                return 0, 0, 0, 0
                                             end
                                         end,
                                         set = function(info, r, g, b, a)
                                             local rgb = {r = r, g = g, b = b, a = a}
                                             Gladdy.db.auraFontColor = rgb
-                                            Gladdy.db.buffsFontColor = rgb
+                                            Gladdy.db.buffsBuffsFontColor = rgb
+                                            Gladdy.db.buffsDebuffsFontColor = rgb
                                             Gladdy.db.cooldownFontColor = rgb
                                             Gladdy.db.drFontColor = rgb
                                             Gladdy:UpdateFrame()
@@ -653,7 +678,8 @@ function Gladdy:SetupOptions()
                                         order = 14,
                                         values = Gladdy:GetIconStyles(),
                                         get = function(info)
-                                            if (Gladdy.db.auraBorderStyle == Gladdy.db.buffsBorderStyle
+                                            if (Gladdy.db.auraBorderStyle == Gladdy.db.buffsBuffsBorderStyle
+                                                    and Gladdy.db.auraBorderStyle == Gladdy.db.buffsDebuffsBorderStyle
                                                     and Gladdy.db.auraBorderStyle == Gladdy.db.castBarIconStyle
                                                     and Gladdy.db.auraBorderStyle == Gladdy.db.classIconBorderStyle
                                                     and Gladdy.db.auraBorderStyle == Gladdy.db.cooldownBorderStyle
@@ -671,7 +697,8 @@ function Gladdy:SetupOptions()
                                         end,
                                         set = function(info, value)
                                             Gladdy.db.auraBorderStyle = value
-                                            Gladdy.db.buffsBorderStyle = value
+                                            Gladdy.db.buffsBuffsBorderStyle = value
+                                            Gladdy.db.buffsDebuffsBorderStyle = value
                                             Gladdy.db.castBarIconStyle = value
                                             Gladdy.db.classIconBorderStyle = value
                                             Gladdy.db.ciBorderStyle = value
@@ -693,7 +720,8 @@ function Gladdy:SetupOptions()
                                         get = function(info)
                                             local a = Gladdy.db.auraBuffBorderColor
                                             local b = Gladdy.db.auraDebuffBorderColor
-                                            local c = Gladdy.db.buffsBorderColor
+                                            local c = Gladdy.db.buffsBuffsBorderColor
+                                            local c2 = Gladdy.db.buffsDebuffsBorderColor
                                             local d = Gladdy.db.castBarIconColor
                                             local e = Gladdy.db.classIconBorderColor
                                             local f = Gladdy.db.ciBorderColor
@@ -703,6 +731,7 @@ function Gladdy:SetupOptions()
                                             local j = Gladdy.db.racialBorderColor
                                             if (a.r == b.r and a.g == b.g and a.b == b.b and a.a == b.a
                                                     and a.r == c.r and a.g == c.g and a.b == c.b and a.a == c.a
+                                                    and a.r == c2.r and a.g == c2.g and a.b == c2.b and a.a == c2.a
                                                     and a.r == d.r and a.g == d.g and a.b == d.b and a.a == d.a
                                                     and a.r == e.r and a.g == e.g and a.b == e.b and a.a == e.a
                                                     and a.r == f.r and a.g == f.g and a.b == f.b and a.a == f.a
@@ -712,14 +741,15 @@ function Gladdy:SetupOptions()
                                                     and a.r == j.r and a.g == j.g and a.b == j.b and a.a == j.a) then
                                                 return a.r, a.g, a.b, a.a
                                             else
-                                                return { r = 0, g = 0, b = 0, a = 0 }
+                                                return 0, 0, 0, 0
                                             end
                                         end,
                                         set = function(info, r, g, b, a)
                                             local rgb = {r = r, g = g, b = b, a = a}
                                             Gladdy.db.auraBuffBorderColor = rgb
                                             Gladdy.db.auraDebuffBorderColor = rgb
-                                            Gladdy.db.buffsBorderColor = rgb
+                                            Gladdy.db.buffsBuffsBorderColor = rgb
+                                            Gladdy.db.buffsDebuffsBorderColor = rgb
                                             Gladdy.db.castBarIconColor = rgb
                                             Gladdy.db.classIconBorderColor = rgb
                                             Gladdy.db.ciBorderColor = rgb
@@ -855,8 +885,8 @@ function Gladdy:SetupOptions()
                 desc = L["Load configuration options"],
                 type = "execute",
                 func = function()
-                    HideUIPanel(InterfaceOptionsFrame)
-                    HideUIPanel(GameMenuFrame)
+                    if InterfaceOptionsFrame then pcall(HideUIPanel, InterfaceOptionsFrame) end
+                    if GameMenuFrame then pcall(HideUIPanel, GameMenuFrame) end
                     Gladdy:ShowOptions()
                 end,
             },
@@ -867,7 +897,10 @@ function Gladdy:SetupOptions()
     
     -- Register with Ace3 config system
     LibStub("AceConfig-3.0"):RegisterOptionsTable("Gladdy_blizz", self.options)
-    LibStub("AceConfigDialog-3.0"):AddToBlizOptions("Gladdy_blizz", "Gladdy")
+    local dialog = LibStub("AceConfigDialog-3.0", true)
+    if dialog and dialog.AddToBlizOptions then
+        pcall(dialog.AddToBlizOptions, dialog, "Gladdy_blizz", "Gladdy")
+    end
     
     -- Explicitly register Gladdy with AceConfig
     LibStub("AceConfig-3.0"):RegisterOptionsTable("Gladdy", self.options)
@@ -885,13 +918,6 @@ function Gladdy:SetupOptions()
         AceConfigRegistry:RegisterOptionsTable("Gladdy", self.options)
     end
 
-    -- Удаляем проверку на TotemPlates
-    if Gladdy.db.auraBorderStyle == Gladdy.db.npTotemPlatesBorderStyle then
-        Gladdy.db.auraBorderStyle = "Interface\\AddOns\\Gladdy\\Images\\Border_rounded_blp"
-    end
-    
-    -- Удаляем установку стиля границы TotemPlates
-    Gladdy.db.npTotemPlatesBorderStyle = nil
 
 end
 

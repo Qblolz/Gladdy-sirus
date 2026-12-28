@@ -2,7 +2,7 @@ local pairs, ipairs, select, tinsert, tbl_sort, tostring, tonumber, rand = pairs
 local str_gsub = string.gsub
 local GetSpellInfo = GetSpellInfo
 local CreateFrame, GetTime = CreateFrame, GetTime
-local AURA_TYPE_DEBUFF, AURA_TYPE_BUFF = AURA_TYPE_DEBUFF, AURA_TYPE_BUFF
+local AURA_TYPE_DEBUFF, AURA_TYPE_BUFF = "DEBUFF", "BUFF"
 
 local Gladdy = LibStub("Gladdy")
 local L = Gladdy.L
@@ -105,7 +105,7 @@ function Auras:CreateFrame(unit)
 
 	local auraFrame = Gladdy:CreateSomeFrame(Gladdy.buttons[unit], "GladdyAura_" .. unit, config)
 	
-	-- Устанавливаем позицию
+	-- Set position
 	local classIcon = Gladdy.modules["Class Icon"].frames[unit]
 	auraFrame:ClearAllPoints()
 	auraFrame:SetAllPoints(classIcon)
@@ -230,7 +230,7 @@ function Auras:CreateInterrupt(unit)
 
 	local interruptFrame = Gladdy:CreateSomeFrame(Gladdy.buttons[unit], "GladdyInterrupt_" .. unit, config)
 	
-	-- Устанавливаем позицию
+	-- Set position
 	local classIcon = Gladdy.modules["Class Icon"].frames[unit]
 	interruptFrame:ClearAllPoints()
 	interruptFrame:SetAllPoints(classIcon)
@@ -380,12 +380,12 @@ function Auras:AURA_GAIN(unit, auraType, spellID, spellName, icon, duration, exp
 		return
 	end
 
-	-- Проверяем приоритет
+	-- Check priority
 	if auraFrame.priority and auraFrame.priority > auraConfig.priority then
 		return
 	end
 
-	-- Устанавливаем параметры ауры
+	-- Set aura parameters
 	auraFrame.startTime = expirationTime - duration
 	auraFrame.endTime = expirationTime
 	auraFrame.name = spellName
@@ -396,7 +396,7 @@ function Auras:AURA_GAIN(unit, auraType, spellID, spellName, icon, duration, exp
 	auraFrame.active = true
 	auraFrame.cooldownFrame:Show()
 
-	-- Показываем рамку и устанавливаем её цвет
+	-- Show the frame and set its color
 	if Gladdy.db.auraBorderStyle and Gladdy.db.auraBorderStyle ~= "None" then
 		if auraFrame.icon and auraFrame.icon.overlay then
 			auraFrame.icon.overlay:SetTexture(Gladdy.db.auraBorderStyle)
@@ -415,7 +415,7 @@ function Auras:AURA_GAIN(unit, auraType, spellID, spellName, icon, duration, exp
 		end
 	end
 
-	-- Устанавливаем время для специальных спеллов
+	-- Set duration for special spells
 	local specialSpells = Gladdy.db.specialSpells
 	if specialSpells[spellID] then
 		auraFrame.timeLeft = specialSpells[spellID]
@@ -423,7 +423,7 @@ function Auras:AURA_GAIN(unit, auraType, spellID, spellName, icon, duration, exp
 		auraFrame.timeLeft = expirationTime - GetTime()
 	end
 
-	-- Управляем отображением круга кулдауна
+	-- Toggle the cooldown swipe display
 	if not Gladdy.db.auraDisableCircle and not specialSpells[spellID] then
 		auraFrame.cooldown:Show()
 		auraFrame.cooldown:SetCooldown(auraFrame.startTime, duration)
@@ -482,7 +482,7 @@ function Auras:SPELL_INTERRUPT(unit,spellID,spellName,spellSchool,extraSpellId,e
 	end
 
 	local interruptSpellId = tostring(interrupts[spellName].spellID)
-	-- Инициализируем запись, если она не существует
+	-- Initialize the entry if it does not exist
 	if not Gladdy.db.auraListInterrupts[interruptSpellId] then
 		Gladdy.db.auraListInterrupts[interruptSpellId] = {
 			enabled = true,
@@ -543,10 +543,10 @@ function Auras:SPELL_INTERRUPT(unit,spellID,spellName,spellSchool,extraSpellId,e
 end
 
 function Auras:ResetUnit(unit)
-	-- Проверка существования фрейма и его компонентов
+	-- Check that the frame and its components exist
 	if not self.frames[unit] then return end
 
-	-- Проверяем существование каждого компонента перед его использованием
+	-- Verify each component exists before using it
 	if self.frames[unit].interruptFrame then
 		self.frames[unit].interruptFrame.active = false
 		self.frames[unit].interruptFrame:Hide()

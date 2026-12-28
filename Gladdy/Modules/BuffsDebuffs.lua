@@ -1,8 +1,8 @@
 local GetSpellInfo = GetSpellInfo
 local CreateFrame = CreateFrame
 local GetTime = GetTime
-local select, lower, ceil, tremove, tinsert, pairs, ipairs, tostring, random = select, string.lower, ceil, tremove, tinsert, pairs, ipairs, tostring, math.random
-local AURA_TYPE_DEBUFF, AURA_TYPE_BUFF = AURA_TYPE_DEBUFF, AURA_TYPE_BUFF
+local select, lower, ceil, tremove, tinsert, pairs, ipairs, tostring, random = select, string.lower, math.ceil, table.remove, table.insert, pairs, ipairs, tostring, math.random
+local AURA_TYPE_DEBUFF, AURA_TYPE_BUFF = "DEBUFF", "BUFF"
 local auraTypes = {AURA_TYPE_BUFF, AURA_TYPE_DEBUFF}
 
 ---------------------------
@@ -210,7 +210,7 @@ function BuffsDebuffs:UpdateFrame(unit)
                 0, 0, moverActivated and "buffsEnabled" or false)
     end
 
-    -- Обновляем стили иконок
+    -- Update icon styles
     local testBuffsAgain, testDebuffsAgain
     for i=1, #self.frames[unit].auras[AURA_TYPE_BUFF] do
         testBuffsAgain = self:styleIcon(self.frames[unit].auras[AURA_TYPE_BUFF][i], AURA_TYPE_BUFF)
@@ -219,10 +219,10 @@ function BuffsDebuffs:UpdateFrame(unit)
         testDebuffsAgain = self:styleIcon(self.frames[unit].auras[AURA_TYPE_DEBUFF][i], AURA_TYPE_DEBUFF)
     end
     
-    -- Обновляем позиции аур
+    -- Update aura positions
     self:UpdateAurasOnUnit(unit)
 
-    -- Перезапускаем тест если нужно
+    -- Restart the test if needed
     if Gladdy.frame.testing and (testBuffsAgain or testDebuffsAgain) then
         self:ResetUnit(unit)
         self:Test(unit)
@@ -251,16 +251,16 @@ end
 function BuffsDebuffs:styleIcon(aura, auraType)
 	setAuraSize(aura, auraType)
 	
-	-- Используем отдельные настройки для кругов кулдауна
+	-- Use separate settings for cooldown swipes
 	if auraType == AURA_TYPE_BUFF then
-		-- Для баффов
+		-- For buffs
 		if (Gladdy.db.buffsBuffsDisableCircle) then
 			aura.cooldowncircle:SetAlpha(0)
 		else
 			aura.cooldowncircle:SetAlpha(Gladdy.db.buffsBuffsCooldownAlpha)
 		end
 	else
-		-- Для дебаффов
+		-- For debuffs
 		if (Gladdy.db.buffsDebuffsDisableCircle) then
 			aura.cooldowncircle:SetAlpha(0)
 		else
@@ -290,9 +290,9 @@ function BuffsDebuffs:styleIcon(aura, auraType)
 	aura.cooldowncircle:SetFrameLevel(Gladdy.db.buffsFrameLevel + 1)
 	aura.overlay:SetFrameLevel(Gladdy.db.buffsFrameLevel + 2)
 
-	-- Используем отдельные настройки для баффов и дебаффов
+	-- Use separate settings for buffs and debuffs
 	if auraType == AURA_TYPE_BUFF then
-		-- Для баффов
+		-- For buffs
 		if Gladdy.db.buffsBuffsBorderStyle ~= "None" then
 			aura.border:SetTexture(Gladdy.db.buffsBuffsBorderStyle)
 		else
@@ -304,7 +304,7 @@ function BuffsDebuffs:styleIcon(aura, auraType)
 		aura.stacks:SetFont(Gladdy:SMFetch("font", "buffsBuffsFont"), (Gladdy.db.buffsBuffsIconSize/3 - 1) * Gladdy.db.buffsBuffsFontScale, "OUTLINE")
 		aura.stacks:SetTextColor(Gladdy.db.buffsBuffsFontColor.r, Gladdy.db.buffsBuffsFontColor.g, Gladdy.db.buffsBuffsFontColor.b, Gladdy.db.buffsBuffsFontColor.a)
 	else
-		-- Для дебаффов
+		-- For debuffs
 		if Gladdy.db.buffsDebuffsBorderStyle ~= "None" then
 			aura.border:SetTexture(Gladdy.db.buffsDebuffsBorderStyle)
 		else
@@ -359,9 +359,9 @@ local function iconTimer(auraFrame, elapsed)
 		local timeLeftSec = ceil(timeLeftMilliSec)
 		auraFrame.timeLeft = timeLeftMilliSec
 		
-		-- Используем разные настройки в зависимости от типа ауры
+		-- Use different settings depending on aura type
 		if auraFrame.type == AURA_TYPE_BUFF then
-			-- Для баффов
+			-- For buffs
 			if Gladdy.db.buffsBuffsDynamicColor then
 				if timeLeftSec >= 60 then
 					auraFrame.cooldown:SetTextColor(0.7, 1, 0, Gladdy.db.buffsBuffsFontColor.a)
@@ -376,7 +376,7 @@ local function iconTimer(auraFrame, elapsed)
 				end
 			end
 		else
-			-- Для дебаффов
+			-- For debuffs
 			if Gladdy.db.buffsDebuffsDynamicColor then
 				if timeLeftSec >= 60 then
 					auraFrame.cooldown:SetTextColor(0.7, 1, 0, Gladdy.db.buffsDebuffsFontColor.a)
@@ -455,7 +455,7 @@ function BuffsDebuffs:AddAura(unit, spellID, auraType, duration, timeLeft, stack
 	aura.type = auraType
 	aura.unit = unit
 	aura.dispelType = dispelType
-	aura.border:SetVertexColor(dispelTypeToOptionValue(dispelType))
+	aura.border:SetVertexColor(dispelTypeToOptionValue(dispelType, auraType))
 	aura:Show()
 end
 
@@ -532,19 +532,19 @@ function BuffsDebuffs:AURA_GAIN(unit, auraType, spellID, spellName, texture, dur
         return
     end
 
-    -- Проверяем включены ли баффы/дебаффы в настройках
+    -- Check whether buffs/debuffs are enabled in settings
     if (auraType == AURA_TYPE_BUFF and not Gladdy.db.buffsShowBuffs) or 
        (auraType == AURA_TYPE_DEBUFF and not Gladdy.db.buffsShowDebuffs) then
         return
     end
 
-    -- Получаем фрейм для юнита
+    -- Get the frame for the unit
     local auraFrame = self.frames[unit]
 
-    -- Проверяем альтернативное имя спелла
+    -- Check for an alternate spell name
     spellName = LibClassAuras.GetAltName(spellID) or spellName
 
-    -- Проверяем, является ли аура важной
+    -- Check whether the aura is an important aura
     local aura = Gladdy:GetImportantAuras()[spellName] and Gladdy.db.auraListDefault[tostring(Gladdy:GetImportantAuras()[spellName].spellID)].enabled
     if aura and Gladdy.db.buffsShowAuraDebuffs then
         aura = false
@@ -584,18 +584,18 @@ function BuffsDebuffs:Test(unit)
 		BuffsDebuffs:AURA_FADE(unit, AURA_TYPE_DEBUFF)
 		BuffsDebuffs:AURA_FADE(unit, AURA_TYPE_BUFF)
 		
-		-- Проверяем, включены ли баффы и дебаффы отдельно
+		-- Check whether buffs and debuffs are enabled separately
 		local showDebuffs = Gladdy.db.buffsShowDebuffs
 		local showBuffs = Gladdy.db.buffsShowBuffs
 		
 		if not showDebuffs and not showBuffs then
-			return -- Если оба отключены, не показываем ничего
+			return -- If both are disabled, show nothing
 		end
 		
 		local debuffsList = Gladdy.db.trackedDebuffs
 		local buffsList = Gladdy.db.trackedBuffs
 		
-		-- Отображаем дебаффы только если они включены
+		-- Show debuffs only when they are enabled
 		if showDebuffs then
 			local i = 1
 			for spellID, enabled in pairs(debuffsList) do
@@ -603,13 +603,16 @@ function BuffsDebuffs:Test(unit)
 					break
 				end
 				if enabled then
-					BuffsDebuffs:AddOrRefreshAura(unit, spellID, AURA_TYPE_DEBUFF, 15, 15, random(1,5), dispelTypes[random(1,#dispelTypes)], select(3, GetSpellInfo(spellID)), i)
+					local id = tonumber(spellID)
+					if id then
+						BuffsDebuffs:AddOrRefreshAura(unit, id, AURA_TYPE_DEBUFF, 15, 15, random(1,5), dispelTypes[random(1,#dispelTypes)], select(3, GetSpellInfo(id)), i)
+					end
 					i = i + 1
 				end
 			end
 		end
 		
-		-- Отображаем баффы только если они включены
+		-- Show buffs only when they are enabled
 		if showBuffs then
 			local i = 1
 			for spellID, enabled in pairs(buffsList) do
@@ -617,7 +620,10 @@ function BuffsDebuffs:Test(unit)
 					break
 				end
 				if enabled then
-					BuffsDebuffs:AddOrRefreshAura(unit, spellID, AURA_TYPE_BUFF, 15, 15, random(1,5), dispelTypes[random(1,#dispelTypes)], select(3, GetSpellInfo(spellID)), i)
+					local id = tonumber(spellID)
+					if id then
+						BuffsDebuffs:AddOrRefreshAura(unit, id, AURA_TYPE_BUFF, 15, 15, random(1,5), dispelTypes[random(1,#dispelTypes)], select(3, GetSpellInfo(id)), i)
+					end
 					i = i + 1
 				end
 			end
@@ -877,7 +883,7 @@ function BuffsDebuffs:GetOptions()
 									order = 4,
 									width = "full",
 									set = function(info, value)
-										Gladdy.db.buffsBuffsFontsColor.a = value
+										Gladdy.db.buffsBuffsFontColor.a = value
 										Gladdy:UpdateFrame()
 									end,
 									get = function(info)

@@ -32,15 +32,15 @@ export:SetWidth(550)
 export.sizer_se:Hide()
 export:SetStatusText("")
 export:SetLayout("Flow")
-export:SetTitle("Export")
+export:SetTitle(L["Export"])
 export:Hide()
 local exportEditBox = AceGUI:Create("MultiLineEditBox")
-exportEditBox:SetLabel('ExportString')
+exportEditBox:SetLabel(L["Export String"])
 exportEditBox:SetNumLines(29)
 exportEditBox:SetText("")
 exportEditBox:SetWidth(500)
 exportEditBox.button:Hide()
--- Удалено обращение к exportEditBox.frame, так как этот объект не существует
+-- Removed access to exportEditBox.frame because that object does not exist
 export:AddChild(exportEditBox)
 export.eb = exportEditBox
 
@@ -50,21 +50,21 @@ import:Hide()
 import:SetLayout("Flow")
 import.sizer_se:Hide()
 import:SetStatusText("")
-import:SetTitle("Import")
+import:SetTitle(L["Import"])
 import:SetCallback("OnClose", function(widget)
     import.eb:SetCallback("OnTextChanged", nil)
 end)
 local importEditBox = AceGUI:Create("MultiLineEditBox")
-importEditBox:SetLabel('ImportString')
+importEditBox:SetLabel(L["Import String"])
 importEditBox:SetNumLines(23)
 importEditBox:SetText("")
 importEditBox:SetWidth(500)
 importEditBox.button:Hide()
--- Удалено обращение к importEditBox.frame, так как этот объект не существует
+-- Removed access to importEditBox.frame because that object does not exist
 import:AddChild(importEditBox)
 import.eb = importEditBox
 local importButton = AceGUI:Create("Button")
-importButton:SetText("Import\n(this will overwrite your current profile!)")
+importButton:SetText(L["Import\n(this will overwrite your current profile!)"])
 importButton:SetWidth(200)
 importButton:SetHeight(50)
 importButton:SetCallback("OnClick", function(widget)
@@ -78,13 +78,13 @@ end)
 import:AddChild(importButton)
 import.button = importButton
 local importClearButton = AceGUI:Create("Button")
-importClearButton:SetText("Clear")
+importClearButton:SetText(L["Clear"])
 importClearButton:SetWidth(200)
 importClearButton:SetCallback("OnClick", function(widget)
     import.eb:SetText("")
     import.eb:SetFocus()
     import.button:SetDisabled(true)
-    import:SetStatusText("Invalid Import String")
+    import:SetStatusText(L["Invalid Import String"])
     import.statustext:SetTextColor(1,0,0)
 end)
 import:AddChild(importClearButton)
@@ -201,7 +201,7 @@ function ExportImport:GetOptions()
                 export:Show()
                 export.eb:SetFocus()
                 export.eb:HighlightText(0, export.eb.editBox:GetNumLetters())
-                export:SetStatusText("Copy this string to share your configuration with others.")
+                export:SetStatusText(L["Copy this string to share your configuration with others."])
             end,
             name = L["Export"],
             desc = L["Export your current profile to share with others or your various accounts."],
@@ -212,7 +212,7 @@ function ExportImport:GetOptions()
             func = function()
                 import.eb:SetText("")
                 import:Show()
-                import:SetStatusText("Invalid Import String")
+                import:SetStatusText(L["Invalid Import String"])
                 import.button:SetDisabled(true)
                 import.statustext:SetTextColor(1,0,0)
                 import.eb:SetFocus()
@@ -222,7 +222,7 @@ function ExportImport:GetOptions()
                         return
                     end
                     import.statustext:SetTextColor(0,1,0)
-                    import:SetStatusText("SUCCESS")
+                    import:SetStatusText(L["SUCCESS"])
                     import.button:SetDisabled(false)
                     import.deserializedTable = deserialized
                 end)
@@ -272,7 +272,7 @@ function ExportImport:Decode(str, showError)
     if not decoded_string then
         if showError then
             import.statustext:SetTextColor(1,0,0)
-            import:SetStatusText("Invalid Import String FAILED LibDeflate:DecodeForPrint")
+            import:SetStatusText(L["Invalid Import String FAILED LibDeflate:DecodeForPrint"])
             import.button:SetDisabled(true)
         end
         return nil
@@ -281,7 +281,7 @@ function ExportImport:Decode(str, showError)
     if not decompress_deflate then
         if showError then
             import.statustext:SetTextColor(1,0,0)
-            import:SetStatusText("Invalid Import String FAILED LibDeflate:DecompressZlib")
+            import:SetStatusText(L["Invalid Import String FAILED LibDeflate:DecompressZlib"])
             import.button:SetDisabled(true)
         end
         return nil
@@ -290,7 +290,7 @@ function ExportImport:Decode(str, showError)
     if not success then
         if showError then
             import.statustext:SetTextColor(1,0,0)
-            import:SetStatusText("Invalid Import String FAILED AceSerializer:Deserialize")
+            import:SetStatusText(L["Invalid Import String FAILED AceSerializer:Deserialize"])
             import.button:SetDisabled(true)
         end
         return nil

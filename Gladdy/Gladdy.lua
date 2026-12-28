@@ -21,51 +21,6 @@ local PREFIX = "Gladdy v"
 local VERSION_REGEX = PREFIX .. "(%d+%.%d+)%-(%a)"
 local LibStub = LibStub
 
--- Add safe C_CreatureInfo getters to avoid errors when ClassicAPI isn't loaded
-if not C_CreatureInfo then
-    C_CreatureInfo = {}
-end
-
-if not C_CreatureInfo._GetClassInfo then
-    C_CreatureInfo._GetClassInfo = function(classID)
-        local classData = {
-            [1] = { className = "Warrior", classFile = "WARRIOR" },
-            [2] = { className = "Paladin", classFile = "PALADIN" },
-            [3] = { className = "Hunter", classFile = "HUNTER" },
-            [4] = { className = "Rogue", classFile = "ROGUE" },
-            [5] = { className = "Priest", classFile = "PRIEST" },
-            [6] = { className = "Death Knight", classFile = "DEATHKNIGHT" },
-            [7] = { className = "Shaman", classFile = "SHAMAN" },
-            [8] = { className = "Mage", classFile = "MAGE" },
-            [9] = { className = "Warlock", classFile = "WARLOCK" },
-            [11] = { className = "Druid", classFile = "DRUID" },
-        }
-        local info = classData[classID]
-        if info then
-            info.classID = classID
-        end
-        return info
-    end
-end
-
-if not C_CreatureInfo._GetRaceInfo then
-    C_CreatureInfo._GetRaceInfo = function(raceID)
-        local raceData = {
-            [1] = { raceName = "Human", clientFileString = "Human" },
-            [2] = { raceName = "Orc", clientFileString = "Orc" },
-            [3] = { raceName = "Dwarf", clientFileString = "Dwarf" },
-            [4] = { raceName = "Night Elf", clientFileString = "NightElf" },
-            [5] = { raceName = "Undead", clientFileString = "Scourge" },
-            [6] = { raceName = "Tauren", clientFileString = "Tauren" },
-            [7] = { raceName = "Gnome", clientFileString = "Gnome" },
-            [8] = { raceName = "Troll", clientFileString = "Troll" },
-            [10] = { raceName = "Blood Elf", clientFileString = "BloodElf" },
-            [11] = { raceName = "Draenei", clientFileString = "Draenei" },
-        }
-        return raceData[raceID]
-    end
-end
-
 ---------------------------
 
 -- CORE
@@ -85,7 +40,7 @@ Gladdy.VERSION_REGEX = VERSION_REGEX
 
 Gladdy.debug = false
 
--- Константы для уровней логирования
+-- Log level constants
 Gladdy.LOG_LEVELS = {
     ERROR = 1,
     WARN = 2,
@@ -93,7 +48,7 @@ Gladdy.LOG_LEVELS = {
     DEBUG = 4
 }
 
--- Текущий уровень логирования (по умолчанию INFO)
+-- Current log level (INFO by default)
 Gladdy.logLevel = Gladdy.LOG_LEVELS.INFO
 
 LibStub("AceTimer-3.0"):Embed(Gladdy)
@@ -110,7 +65,7 @@ function Gladdy:Print(...)
 	local val
 	for i = 1, select("#", ...) do
 		val = select(i, ...)
-		if (type(val) == 'boolean') then val = val and "true" or false end
+		if (type(val) == 'boolean') then val = val and "true" or "false" end
 		text = text .. " " .. tostring(val)
 	end
 	DEFAULT_CHAT_FRAME:AddMessage(text)
@@ -121,7 +76,7 @@ function Gladdy:Warn(...)
 	local val
 	for i = 1, select("#", ...) do
 		val = select(i, ...)
-		if (type(val) == 'boolean') then val = val and "true" or false end
+		if (type(val) == 'boolean') then val = val and "true" or "false" end
 		text = text .. " " .. tostring(val)
 	end
 	DEFAULT_CHAT_FRAME:AddMessage(text)
@@ -132,7 +87,7 @@ function Gladdy:Error(...)
 	local val
 	for i = 1, select("#", ...) do
 		val = select(i, ...)
-		if (type(val) == 'boolean') then val = val and "true" or false end
+		if (type(val) == 'boolean') then val = val and "true" or "false" end
 		text = text .. " " .. tostring(val)
 	end
 	DEFAULT_CHAT_FRAME:AddMessage(text)
@@ -141,7 +96,7 @@ end
 function Gladdy:Debug(lvl, ...)
     if not Gladdy.debug then return end
     
-    -- Проверяем уровень логирования
+    -- Check log level
     local level = Gladdy.LOG_LEVELS[lvl] or 0
     if level > Gladdy.logLevel then return end
     
@@ -160,20 +115,10 @@ Gladdy.events = CreateFrame("Frame")
 Gladdy.events.registered = {}
 Gladdy.events:RegisterEvent("PLAYER_LOGIN")
 Gladdy.events:RegisterEvent("PLAYER_LOGOUT")
-Gladdy.events:RegisterEvent("CVAR_UPDATE")
-hooksecurefunc("VideoOptionsFrameOkay_OnClick", function(self, button, down, apply)
-	if (self:GetName() == "VideoOptionsFrameApply") then
-		Gladdy:PixelPerfectScale(true)
-	end
-end)
 Gladdy.events:SetScript("OnEvent", function(self, event, ...)
 	if (event == "PLAYER_LOGIN") then
 		Gladdy:OnInitialize()
 		Gladdy:OnEnable()
-	elseif (event == "CVAR_UPDATE") then
-		if (str_lower(select(1, ...)) == "uiscale") then
-			Gladdy:PixelPerfectScale(true)
-		end
 	elseif (event == "PLAYER_LOGOUT") then
 		Gladdy:DeleteUnknownOptions(Gladdy.db, Gladdy.defaults.profile)
 	else
@@ -315,6 +260,68 @@ function Gladdy:DeleteUnknownOptions(tbl, refTbl, str)
 	end
 end
 
+local function CountArenaOpponentSpecs()
+	if type(GetNumArenaOpponentSpecs) == "function" then
+		local ok, count = pcall(GetNumArenaOpponentSpecs)
+		if ok and type(count) == "number" and count > 0 then return count end
+	end
+	return 0
+end
+
+local function CountArenaOpponents()
+	if type(GetNumArenaOpponents) == "function" then
+		local ok, count = pcall(GetNumArenaOpponents)
+		if ok and type(count) == "number" and count > 0 then return count end
+	end
+	return 0
+end
+
+function Gladdy:IsInArena()
+	if C_PvP and type(C_PvP.IsMatchConsideredArena) == "function" then
+		local ok, considered = pcall(C_PvP.IsMatchConsideredArena)
+		if ok and considered then
+			local active, complete = false, false
+			if type(C_PvP.IsMatchActive) == "function" then
+				local okA, value = pcall(C_PvP.IsMatchActive)
+				active = okA and value or false
+			end
+			if type(C_PvP.IsMatchComplete) == "function" then
+				local okC, value = pcall(C_PvP.IsMatchComplete)
+				complete = okC and value or false
+			end
+			if active or complete then return true end
+		end
+	end
+	local _, instanceType = IsInInstance()
+	return instanceType == "arena"
+end
+
+function Gladdy:GetArenaBracket()
+	local specs = CountArenaOpponentSpecs()
+	if specs > 0 then return specs end
+	local opponents = CountArenaOpponents()
+	if opponents > 0 then return opponents end
+	local maxQueues = (GetMaxBattlefieldID and GetMaxBattlefieldID()) or 3
+	for i = 1, maxQueues do
+		local status, _, teamSize = GetBattlefieldStatus(i)
+		if status == "active" and type(teamSize) == "number" and teamSize > 0 then
+			return teamSize
+		end
+	end
+	local _, instanceType = IsInInstance()
+	if instanceType == "arena" then
+		return self.curBracket or 2
+	end
+	return nil
+end
+
+function Gladdy:RefreshArenaOpponents()
+	local listener = self.modules and self.modules["EventListener"]
+	if listener and listener.RefreshArenaOpponents then
+		listener:RefreshArenaOpponents()
+	end
+end
+
 function Gladdy:PixelPerfectScale(update)
 	local physicalWidth, physicalHeight = GetPhysicalScreenSize()
 	local perfectUIScale = 768.0/physicalHeight--768/select(2, strsplit("x",({ GetScreenResolutions()})[GetCurrentResolution()]))
@@ -339,10 +346,10 @@ function Gladdy:OnInitialize()
 	self.dbi.RegisterCallback(self, "OnProfileReset", "OnProfileReset")
 	self.db = self.dbi.profile
 
-	-- Применяем локализацию после загрузки настроек
+	-- Apply localization after loading settings
 	self:ApplyLocalization()
 
-	-- Инициализируем таблицу обработчиков сообщений
+	-- Initialize message handler table
 	self.messageHandlers = {}
 
 	self.LSM = LibStub("LibSharedMedia-3.0")
@@ -435,6 +442,7 @@ function Gladdy:OnInitialize()
 	self.buttons = {}
 	self.guids = {}
 	self.curBracket = nil
+	self.arenaJoined = nil
 	self.curUnit = 1
 
 	self:SetupOptions()
@@ -472,10 +480,10 @@ function Gladdy:ApplyLocalization()
         Gladdy:Debug("INFO", "Using English localization (default)")
     end
     
-    -- Применяем локализацию
+    -- Apply localization
     self:ApplyLanguage(langToApply)
     
-    -- Обновляем интерфейс
+    -- Update the interface
     self:UpdateLocalization()
     
     Gladdy:Debug("INFO", "Localization applied", "Client locale:", currentLocale, "Selected locale:", userSelectedLocale)
@@ -507,7 +515,7 @@ function Gladdy:OnProfileReset()
 	self.db = self.dbi.profile
 	Gladdy:Debug("INFO", "OnProfileReset")
 	
-	-- Применяем локализацию после сброса профиля
+	-- Apply localization after resetting the profile
 	self:ApplyLocalization()
 
 	self:HideFrame()
@@ -520,7 +528,7 @@ end
 function Gladdy:OnProfileChanged()
 	self.db = self.dbi.profile
 	
-	-- Применяем локализацию после изменения профиля
+	-- Apply localization after changing the profile
 	self:ApplyLocalization()
 	
 	self:HideFrame()
@@ -534,6 +542,8 @@ function Gladdy:OnEnable()
 	self:RegisterEvent("UPDATE_BATTLEFIELD_STATUS")
 	self:RegisterEvent("PLAYER_ENTERING_WORLD")
 	self:RegisterEvent("PLAYER_REGEN_ENABLED")
+	self:RegisterEvent("ARENA_PREP_OPPONENT_SPECIALIZATIONS")
+	self:RegisterEvent("PVP_MATCH_STATE_CHANGED")
 
 	if (IsAddOnLoaded("Clique")) then
 		for i = 1, 5 do
@@ -569,9 +579,9 @@ end
 
 function Gladdy:GetIconStyles()
 	return {
-        ["Interface\\AddOns\\Gladdy\\Images\\Border_rounded_blp.blp"] = L["Gladdy Tooltip round"],
-        ["Interface\\AddOns\\Gladdy\\Images\\Border_squared_blp.blp"] = L["Gladdy Tooltip squared"],
-        ["Interface\\AddOns\\Gladdy\\Images\\Border_Gloss.tga"] = L["Gloss (black border)"],
+        ["Interface\\AddOns\\Gladdy\\Images\\Border_rounded_blp"] = L["Gladdy Tooltip round"],
+        ["Interface\\AddOns\\Gladdy\\Images\\Border_squared_blp"] = L["Gladdy Tooltip squared"],
+        ["Interface\\AddOns\\Gladdy\\Images\\Border_Gloss"] = L["Gloss (black border)"],
 		["None"] = L["None"],
 	}
 end
@@ -616,43 +626,74 @@ end
 
 function Gladdy:PLAYER_ENTERING_WORLD()
 	if self.showConfig then
-		LibStub("AceConfigDialog-3.0"):Open("Gladdy", nil, LibStub("AceConfigDialog-3.0"):SelectGroup("Gladdy", "XiconProfiles"))
+		pcall(function()
+			local dialog = LibStub("AceConfigDialog-3.0")
+			dialog:Open("Gladdy", nil, dialog:SelectGroup("Gladdy", "XiconProfiles"))
+		end)
 		self.showConfig = nil
 	end
-	if ((self.frame and self.frame:IsVisible()) or self.curBracket == 0) then
+	if self:IsInArena() then
+		self:JoinedArena(self:GetArenaBracket())
+	elseif self.frame and not self.frame.testing and (self.frame:IsVisible() or self.curBracket) then
 		self:Reset()
 		self:HideFrame()
 	end
 end
 
 function Gladdy:UPDATE_BATTLEFIELD_STATUS(_, index)
-	local status, mapName, instanceID, levelRangeMin, levelRangeMax, teamSize, isRankedArena, suspendedQueue, bool, queueType = GetBattlefieldStatus(index)
-	local instanceType = select(2, IsInInstance())
+	local status, _, teamSize = GetBattlefieldStatus(index or 1)
+	local _, instanceType = IsInInstance()
 	Gladdy:Debug("INFO", "UPDATE_BATTLEFIELD_STATUS", instanceType, status, teamSize)
-	if ((instanceType == "arena" or GetNumArenaOpponents() > 0) and status == "active") then
-		self.curBracket = teamSize
-
-		if ( teamSize > 0 ) then
-			self:JoinedArena()
+	if status == "active" and (instanceType == "arena" or self:IsInArena() or CountArenaOpponents() > 0 or CountArenaOpponentSpecs() > 0) then
+		local bracket = (type(teamSize) == "number" and teamSize > 0) and teamSize or self:GetArenaBracket()
+		if bracket and bracket > 0 then
+			self:JoinedArena(bracket)
 		end
+	end
+end
+
+function Gladdy:ARENA_PREP_OPPONENT_SPECIALIZATIONS()
+	if self:IsInArena() then
+		local bracket = self:GetArenaBracket() or self.curBracket
+		if bracket and bracket > 0 then
+			self:JoinedArena(bracket)
+		end
+		self:RefreshArenaOpponents()
+	end
+end
+
+function Gladdy:PVP_MATCH_STATE_CHANGED()
+	if self:IsInArena() then
+		if not self.arenaJoined then
+			self:JoinedArena(self:GetArenaBracket())
+		else
+			self:RefreshArenaOpponents()
+		end
+	elseif self.frame and self.frame:IsVisible() and not self.frame.testing then
+		self:Reset()
+		self:HideFrame()
 	end
 end
 
 function Gladdy:PLAYER_REGEN_ENABLED()
 	if self.showFrame then
-		self:UpdateFrame()
-		if self.startTest then
-			self:Test()
-			self.startTest = nil
-		end
-		self.frame:Show()
-		self:SendMessage("JOINED_ARENA")
 		self.showFrame = nil
+		if self.startTest then
+			self.startTest = nil
+			self:UpdateFrame()
+			self:Test()
+			self.frame:Show()
+		else
+			local bracket = self.pendingBracket or self.curBracket or self:GetArenaBracket()
+			self.pendingBracket = nil
+			self.arenaJoined = nil
+			self:JoinedArena(bracket)
+		end
 	end
 	if self.hideFrame then
-		self:Reset()
-		self.frame:Hide()
 		self.hideFrame = nil
+		self:Reset()
+		if self.frame then self.frame:Hide() end
 	end
 end
 
@@ -722,45 +763,53 @@ end
 
 ---------------------------
 
-function Gladdy:JoinedArena()
-    Gladdy:Debug("INFO", "JoinedArena", "Start", "curBracket:", self.curBracket)
-    
-    -- Устанавливаем минимальный размер команды, если не определен
-    if not self.curBracket then
-        self.curBracket = 2
-    end
-    
-    -- Создаем кнопки для каждого участника арены
-    for i = 1, self.curBracket do
-        if not self.buttons["arena" .. i] then
-            self:CreateButton(i)
-        end
-    end
-    
-    -- Показываем фреймы с учетом боевой ситуации
-    if InCombatLockdown() then
-        Gladdy:Debug("INFO", "JoinedArena", "In combat, delaying frame show")
-        self.showFrame = true
-    else
-        Gladdy:Debug("INFO", "JoinedArena", "Showing frames immediately")
-        self:UpdateFrame()
-        self.frame:Show()
-		self:SendMessage("JOINED_ARENA")
-    end
-    
-    -- Устанавливаем прозрачность для кнопок арены
-    for i = 1, self.curBracket do
-        local button = self.buttons["arena" .. i]
-        if button then
-            button:SetAlpha(1)
-            Gladdy:Debug("INFO", "JoinedArena", "Set alpha for arena" .. i)
-        end
-    end
-    
-    -- Скрываем стандартные фреймы Blizzard если необходимо
-    if self.db.hideBlizzard == "arena" or self.db.hideBlizzard == "always" then
-        self:BlizzArenaSetAlpha(0)
-    end
+function Gladdy:JoinedArena(bracket)
+	bracket = bracket or self:GetArenaBracket()
+	if not bracket or bracket <= 0 then return end
+
+	if self.arenaJoined and self.curBracket == bracket and self.frame and self.frame:IsShown() then
+		for i = 1, bracket do
+			if not self.buttons["arena" .. i] then
+				if not InCombatLockdown() then self:CreateButton(i) end
+			end
+		end
+		self:RefreshArenaOpponents()
+		return
+	end
+
+	if InCombatLockdown() then
+		self.pendingBracket = bracket
+		self.curBracket = bracket
+		self.showFrame = true
+		return
+	end
+
+	if self.frame and self.frame.testing then
+		self:Reset()
+	end
+
+	self.curBracket = bracket
+	for i = 1, bracket do
+		if not self.buttons["arena" .. i] then
+			self:CreateButton(i)
+		end
+	end
+
+	self.arenaJoined = true
+	self.frame.testing = nil
+	self:UpdateFrame()
+	self.frame:Show()
+	self:SendMessage("JOINED_ARENA")
+
+	for i = 1, self.curBracket do
+		local button = self.buttons["arena" .. i]
+		if button then button:SetAlpha(1) end
+	end
+
+	if self.db.hideBlizzard == "arena" or self.db.hideBlizzard == "always" then
+		self:BlizzArenaSetAlpha(0)
+	end
+	self:RefreshArenaOpponents()
 end
 
 ---------------------------
@@ -770,39 +819,92 @@ end
 ---------------------------
 
 function Gladdy:BlizzArenaSetAlpha(alpha)
-	if IsAddOnLoaded("Blizzard_ArenaUI") then
-		if (ArenaEnemyFrames) then
-			ArenaEnemyFrames:SetAlpha(alpha)
+	self.blizzArenaHidden = (alpha == 0)
+	self.blizzArenaState = self.blizzArenaState or {}
+
+	local prepFrame = _G["ArenaPrepFrames"]
+	local enemyFrame = _G["ArenaEnemyFrames"]
+	local compactFrame = _G["CompactArenaFrame"]
+	local compactTitle = _G["CompactArenaFrameTitle"]
+	if enemyFrame == compactFrame then enemyFrame = nil end
+	if compactTitle and compactFrame and compactTitle:GetParent() == compactFrame then compactTitle = nil end
+
+	local function SetFrameHidden(frame, hidden)
+		if not frame then return end
+		local state = self.blizzArenaState[frame]
+		if hidden then
+			if not state then
+				state = {
+					alpha = frame:GetAlpha(),
+					mouse = frame.IsMouseEnabled and frame:IsMouseEnabled() or nil,
+				}
+				self.blizzArenaState[frame] = state
+			end
+			pcall(frame.SetAlpha, frame, 0)
+			if frame.EnableMouse then pcall(frame.EnableMouse, frame, false) end
+		elseif state then
+			pcall(frame.SetAlpha, frame, state.alpha or 1)
+			if state.mouse ~= nil and frame.EnableMouse then
+				pcall(frame.EnableMouse, frame, state.mouse)
+			end
+			self.blizzArenaState[frame] = nil
 		end
-		if ArenaEnemyFrame1 then
-			ArenaEnemyFrame1:SetAlpha(alpha)
+	end
+
+	local function HideCompactArenaFrame()
+		if not compactFrame or not self.blizzArenaHidden then return end
+		local ok = pcall(compactFrame.Hide, compactFrame)
+		if not ok and compactFrame.SetAlpha then
+			pcall(compactFrame.SetAlpha, compactFrame, 0)
 		end
-		if ArenaEnemyFrame1PetFrame then
-			ArenaEnemyFrame1PetFrame:SetAlpha(alpha)
+	end
+
+	if compactFrame and not self.blizzArenaHooked then
+		self.blizzArenaHooked = true
+		if compactFrame.HookScript then
+			compactFrame:HookScript("OnShow", function()
+				if self.blizzArenaHidden then HideCompactArenaFrame() end
+			end)
 		end
-		if ArenaEnemyFrame2 then
-			ArenaEnemyFrame2:SetAlpha(alpha)
+		if hooksecurefunc and type(compactFrame.UpdateVisibility) == "function" then
+			hooksecurefunc(compactFrame, "UpdateVisibility", function()
+				if self.blizzArenaHidden then HideCompactArenaFrame() end
+			end)
 		end
-		if ArenaEnemyFrame2PetFrame then
-			ArenaEnemyFrame2PetFrame:SetAlpha(alpha)
+		if hooksecurefunc and type(compactFrame.RefreshMembers) == "function" then
+			hooksecurefunc(compactFrame, "RefreshMembers", function()
+				if self.blizzArenaHidden then HideCompactArenaFrame() end
+			end)
 		end
-		if ArenaEnemyFrame3 then
-			ArenaEnemyFrame3:SetAlpha(alpha)
+		if compactFrame.memberUnitFrames then
+			for _, member in ipairs(compactFrame.memberUnitFrames) do
+				if member.HookScript then
+					member:HookScript("OnShow", function()
+						if self.blizzArenaHidden then HideCompactArenaFrame() end
+					end)
+				end
+			end
 		end
-		if ArenaEnemyFrame3PetFrame then
-			ArenaEnemyFrame3PetFrame:SetAlpha(alpha)
+	end
+	if prepFrame and not self.blizzArenaPrepHooked then
+		self.blizzArenaPrepHooked = true
+		if prepFrame.HookScript then
+			prepFrame:HookScript("OnShow", function(f)
+				if self.blizzArenaHidden then pcall(f.SetAlpha, f, 0) end
+			end)
 		end
-		if ArenaEnemyFrame4 then
-			ArenaEnemyFrame4:SetAlpha(alpha)
-		end
-		if ArenaEnemyFrame4PetFrame then
-			ArenaEnemyFrame4PetFrame:SetAlpha(alpha)
-		end
-		if ArenaEnemyFrame5 then
-			ArenaEnemyFrame5:SetAlpha(alpha)
-		end
-		if ArenaEnemyFrame5PetFrame then
-			ArenaEnemyFrame5PetFrame:SetAlpha(alpha)
+	end
+
+	local hidden = self.blizzArenaHidden
+	SetFrameHidden(prepFrame, hidden)
+	SetFrameHidden(enemyFrame, hidden)
+	SetFrameHidden(compactTitle, hidden)
+	if compactFrame then
+		SetFrameHidden(compactFrame, hidden)
+		if hidden then
+			HideCompactArenaFrame()
+		elseif type(compactFrame.UpdateVisibility) == "function" then
+			pcall(compactFrame.UpdateVisibility, compactFrame)
 		end
 	end
 end
@@ -840,11 +942,16 @@ function Gladdy:SMFetch(lsmType, key)
     -- Normal LSM lookup
     local smMediaType = self.LSM:Fetch(lsmType, styleValue)
     if (smMediaType == nil and styleValue ~= "None") then
+        local fallback = defaults[lsmType]
         if not lastWarning[key] or GetTime() - lastWarning[key] > 120 then
             lastWarning[key] = GetTime()
-            Gladdy:Warn("Could not find", "\"" .. lsmType .. "\" \"", styleValue, " \" for", "\"" .. key .. "\"", "- setting it to", "\"" .. defaults[lsmType] .. "\"")
+            Gladdy:Debug("WARN", "SMFetch", "missing media", lsmType, styleValue, "for", key, "- using", fallback)
         end
-        return self.LSM:Fetch(lsmType, defaults[lsmType])
+        -- Migrate stale/unknown profile values to the working default so the warning does not repeat.
+        if Gladdy.db and fallback then
+            Gladdy.db[key] = fallback
+        end
+        return self.LSM:Fetch(lsmType, fallback)
     end
     return smMediaType
 end

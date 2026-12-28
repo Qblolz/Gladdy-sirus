@@ -1,4 +1,4 @@
-local type, pairs, ipairs, ceil, mod, tostring, select, tinsert, tremove = type, pairs, ipairs, ceil, mod, tostring, select, tinsert, tremove
+local type, pairs, ipairs, ceil, mod, tostring, select, tinsert, tremove = type, pairs, ipairs, math.ceil, math.fmod, tostring, select, table.insert, table.remove
 local tbl_sort = table.sort
 local GetTime = GetTime
 local CreateFrame = CreateFrame
@@ -213,12 +213,12 @@ function Cooldowns:UpdateFrame(unit)
 	cooldownFrame:SetFrameStrata(Gladdy.db.cooldownFrameStrata)
 	cooldownFrame:SetFrameLevel(Gladdy.db.cooldownFrameLevel)
 
-	-- Обновляем позицию
+	-- Update position
 	if not Gladdy.db.cooldownGroup or unit == "arena1" then
 		Gladdy:SetPosition(cooldownFrame, unit, "cooldownXOffset", "cooldownYOffset", Cooldowns)
 	end
 
-	-- Обновляем группировку
+	-- Update grouping
 	if Gladdy.db.cooldownGroup then
 		if unit ~= "arena1" then
 			local previousUnit = "arena" .. str_gsub(unit, "arena", "") - 1
@@ -235,7 +235,7 @@ function Cooldowns:UpdateFrame(unit)
 		end
 	end
 
-	-- Создаем мувер для первой арены
+	-- Create a mover for arena1
 	if unit == "arena1" then
 		Gladdy:CreateMover(cooldownFrame, "cooldownXOffset", "cooldownYOffset", L["Cooldowns"],
 			{"TOPLEFT", "TOPLEFT"},
@@ -244,7 +244,7 @@ function Cooldowns:UpdateFrame(unit)
 			0, 0, "cooldown")
 	end
 
-	-- Обновляем иконки
+	-- Update icons
 	for spellId, icon in pairs(cooldownFrame.icons) do
 		icon:SetWidth(Gladdy.db.cooldownSize)
 		icon:SetHeight(Gladdy.db.cooldownSize)
@@ -382,20 +382,22 @@ end
 function Cooldowns:ClearIcon(button, index, spellId, icon)
 	if index then
 		icon = tremove(button.spellCooldownFrame.icons, index)
-	else
-		for i=#button.spellCooldownFrame.icons,1,-1 do
-			if icon then
-				if button.spellCooldownFrame.icons[i] == icon then
-					icon = tremove(button.spellCooldownFrame.icons, index)
-				end
+	elseif icon then
+		for i = #button.spellCooldownFrame.icons, 1, -1 do
+			if button.spellCooldownFrame.icons[i] == icon then
+				icon = tremove(button.spellCooldownFrame.icons, i)
+				break
 			end
-			if not icon and spellId then
-				if button.spellCooldownFrame.icons[i].spellId == spellId then
-					icon = tremove(button.spellCooldownFrame.icons, index)
-				end
+		end
+	elseif spellId then
+		for i = #button.spellCooldownFrame.icons, 1, -1 do
+			if button.spellCooldownFrame.icons[i].spellId == spellId then
+				icon = tremove(button.spellCooldownFrame.icons, i)
+				break
 			end
 		end
 	end
+	if not icon then return end
 	icon:Show()
 	LCG.PixelGlow_Stop(icon.glow)
 	if icon.timer then
@@ -412,14 +414,56 @@ function Cooldowns:ClearIcon(button, index, spellId, icon)
 	tinsert(self.iconCache, icon)
 end
 
--- Функция для позиционирования иконок
+-- Position the cooldown icons
+local SPEC_NAMES = {
+	"Arcane", "Fire", "Frost", "Holy", "Protection", "Retribution", "Arms", "Fury",
+	"Balance", "Feral", "Guardian", "Restoration", "Blood", "Unholy", "Beast Mastery",
+	"Marksmanship", "Survival", "Discipline", "Shadow", "Assassination", "Combat",
+	"Subtlety", "Elemental", "Enhancement", "Affliction", "Demonology", "Destruction",
+}
+
+local function resolveSpecKey(spec)
+	if not spec then return nil end
+	for _, en in ipairs(SPEC_NAMES) do
+		if en == spec or L[en] == spec then
+			return en
+		end
+	end
+	return spec
+end
+
+local function getCooldownEntry(button, spellId)
+	local list = Gladdy:GetCooldownList()
+	local entry
+	if button.class and list[button.class] then
+		entry = list[button.class][spellId]
+	end
+	if entry == nil and button.race and list[button.race] then
+		entry = list[button.race][spellId]
+	end
+	return entry
+end
+
+local function getCooldownOrder(button, spellId)
+	local order = Gladdy.db.cooldownCooldownsOrder
+	local key = tostring(spellId)
+	local value
+	if button.class and order[button.class] then
+		value = order[button.class][key]
+	end
+	if value == nil and button.race and order[button.race] then
+		value = order[button.race][key]
+	end
+	return value or 0
+end
+
 function Cooldowns:IconsSetPoint(button)
 	local orderedIcons = {}
 	for _,icon in pairs(button.spellCooldownFrame.icons) do
 		tinsert(orderedIcons, icon)
 	end
 	tbl_sort(orderedIcons, function(a, b)
-		return Gladdy.db.cooldownCooldownsOrder[button.class][tostring(a.spellId)] < Gladdy.db.cooldownCooldownsOrder[button.class][tostring(b.spellId)]
+		return getCooldownOrder(button, a.spellId) < getCooldownOrder(button, b.spellId)
 	end)
 
 	for i,icon in ipairs(orderedIcons) do
@@ -508,8 +552,8 @@ end
 function Cooldowns:UpdateCooldowns(button)
 	local class = button.class
 	local race = button.race
-	local spec = button.spec
-	if not class or not race then
+	local spec = resolveSpecKey(button.spec)
+	if not class and not race then
 		return
 	end
 
@@ -547,17 +591,18 @@ function Cooldowns:CooldownStart(button, spellId, duration, start)
 	if not duration or duration == nil or type(duration) ~= "number" then
 		return
 	end
-	local cooldown = Gladdy:GetCooldownList()[button.class][spellId]
+	local cooldown = getCooldownEntry(button, spellId)
 	if type(cooldown) == "table" then
-		if (button.spec ~= nil and cooldown[button.spec] ~= nil) then
-			cooldown = cooldown[button.spec]
+		local specKey = resolveSpecKey(button.spec)
+		if (specKey ~= nil and cooldown[specKey] ~= nil) then
+			cooldown = cooldown[specKey]
 		else
 			cooldown = cooldown.cd
 		end
 	end
 	for _,icon in pairs(button.spellCooldownFrame.icons) do
 		if (icon.spellId == spellId) then
-			if not start and icon.active and icon.timeLeft > cooldown/2 then
+			if not start and icon.active and cooldown and icon.timeLeft and icon.timeLeft > cooldown/2 then
 				return -- do not trigger cooldown again
 			end
 			icon.active = true
@@ -570,7 +615,7 @@ function Cooldowns:CooldownStart(button, spellId, duration, start)
 				icon.texture:SetAlpha(Gladdy.db.cooldownIconAlphaOnCooldown)
 			end
 
-			-- Звук при использовании кулдауна
+			-- Sound when a cooldown is used
 			if Gladdy.db.cooldownSoundEnabled and Gladdy.db.cooldownSoundUsed and Gladdy.db.cooldownSoundUsed ~= "None" then
 				playThrottledSound(Gladdy.db.cooldownSoundUsed)
 			end
@@ -617,7 +662,7 @@ function Cooldowns:CooldownReady(button, spellId, frame)
 			end
 		end
 	else
-		-- Звук при готовности кулдауна
+		-- Sound when a cooldown is ready
 		if Gladdy.db.cooldownSoundEnabled and Gladdy.db.cooldownSoundReady and Gladdy.db.cooldownSoundReady ~= "None" then
 			playThrottledSound(Gladdy.db.cooldownSoundReady)
 		end
@@ -633,9 +678,10 @@ function Cooldowns:CooldownUsed(unit, unitClass, spellId, expirationTimeInSecond
 
 	local cooldown = Gladdy:GetCooldownList()[unitClass][spellId]
 	local cd = cooldown
+	local specKey = resolveSpecKey(button.spec)
 	if (type(cooldown) == "table") then
 		-- return if the spec doesn't have a cooldown for this spell
-		if (button.spec ~= nil and cooldown.notSpec ~= nil and button.spec == cooldown.notSpec) then
+		if (specKey ~= nil and cooldown.notSpec ~= nil and specKey == cooldown.notSpec) then
 			return
 		end
 
@@ -647,8 +693,8 @@ function Cooldowns:CooldownUsed(unit, unitClass, spellId, expirationTimeInSecond
 		end
 
 		-- check if there is a special cooldown for the units spec
-		if (button.spec ~= nil and cooldown[button.spec] ~= nil) then
-			cd = cooldown[button.spec]
+		if (specKey ~= nil and cooldown[specKey] ~= nil) then
+			cd = cooldown[specKey]
 		else
 			cd = cooldown.cd
 		end
@@ -741,10 +787,12 @@ function Cooldowns:AURA_GAIN(_, auraType, spellID, spellName, _, duration, _, _,
 			if icon.timer then
 				icon.timer:Cancel()
 			end
-			icon.timer = C_Timer:NewTicker(duration, function()
-				LCG.PixelGlow_Stop(icon.glow)
-				icon.timer:Cancel()
-			end, 1)
+			if duration and duration > 0 then
+				icon.timer = C_Timer.NewTicker(duration, function()
+					LCG.PixelGlow_Stop(icon.glow)
+					icon.timer:Cancel()
+				end, 1)
+			end
 		end
 	end
 end
@@ -789,14 +837,21 @@ function Cooldowns:UpdateTestCooldowns(unit)
 		tinsert(orderedIcons, icon)
 	end
 	tbl_sort(orderedIcons, function(a, b)
-		return Gladdy.db.cooldownCooldownsOrder[button.class][tostring(a.spellId)] < Gladdy.db.cooldownCooldownsOrder[button.class][tostring(b.spellId)]
+		return getCooldownOrder(button, a.spellId) < getCooldownOrder(button, b.spellId)
 	end)
 
+	local list = Gladdy:GetCooldownList()
 	for _,icon in ipairs(orderedIcons) do
 		if icon.timer then
 			icon.timer:Cancel()
 		end
-		self:CooldownUsed(unit, button.class, icon.spellId)
+		local unitClass = button.class
+		if not (unitClass and list[unitClass] and list[unitClass][icon.spellId] ~= nil) then
+			unitClass = button.race
+		end
+		if unitClass and list[unitClass] then
+			self:CooldownUsed(unit, unitClass, icon.spellId)
+		end
 	end
 end
 
@@ -1242,7 +1297,7 @@ function Cooldowns:GetCooldownOptions()
 				args = {
 					toggle = {
 						type = "toggle",
-						name = select(1, GetSpellInfo(spellId)) .. (type(cooldown) == "table" and cooldown.spec and (" - " .. cooldown.spec) or ""),
+						name = (select(1, GetSpellInfo(spellId)) or ("Spell #" .. tostring(spellId))) .. (type(cooldown) == "table" and cooldown.spec and (" - " .. cooldown.spec) or ""),
 						order = 1,
 						width = 1.1,
 						image = select(3, GetSpellInfo(spellId)),
@@ -1326,7 +1381,7 @@ function Cooldowns:GetCooldownOptions()
 				args = {
 					toggle = {
 						type = "toggle",
-						name = select(1, GetSpellInfo(spellId)) .. (type(cooldown) == "table" and cooldown.spec and (" - " .. cooldown.spec) or ""),
+						name = (select(1, GetSpellInfo(spellId)) or ("Spell #" .. tostring(spellId))) .. (type(cooldown) == "table" and cooldown.spec and (" - " .. cooldown.spec) or ""),
 						order = 1,
 						width = 1.1,
 						image = select(3, GetSpellInfo(spellId)),

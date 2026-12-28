@@ -34,10 +34,7 @@ local function applyProfile(profileString)
     for unit, button in pairs(Gladdy.buttons) do
         -- Force update Trinket if it exists
         if Gladdy.modules["Trinket"] and Gladdy.modules["Trinket"].frames and Gladdy.modules["Trinket"].frames[unit] then
-            -- Use true to force full visual update including borders
-            Gladdy.modules["Trinket"]:ForceUpdate(unit, true)
-            
-            -- Force cooldown to be visible for testing
+            Gladdy.modules["Trinket"]:UpdateFrame(unit)
             if unit == "arena1" or unit == "arena2" then
                 Gladdy:SendMessage("TRINKET_USED", unit)
             end

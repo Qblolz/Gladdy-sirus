@@ -1,11 +1,11 @@
-## Interface: 30300
+## Interface: 50400
 ## Title: Gladdy - WotLK
-## Version: 2.38.4
+## Version: 2.38.4-sirus
 ## Notes: The most powerful arena AddOn for WoW 3.3.5
-## Author: XiconQoo, DnB_Junkee, Knall, Tsoukie, Qb, x3k
+## Author: XiconQoo, DnB_Junkee, Knall, Tsoukie, Qblolz (Sirus Reborn), x3k
 ## SavedVariables: GladdyXZ
 ## OptionalDeps: SharedMedia, Blizzard_CombatLog, Blizzard_ArenaUI, Blizzard_CombatText
-## X-Sirus-Update: https://github.com/Qblolz/Gladdy-sirus/tree/master/Gladdy
+## X-Sirus-Update: https://github.com/Qblolz/Gladdy-sirus/tree/sirus_reborn/Gladdy
 
 embeds.xml
 
