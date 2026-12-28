@@ -17,7 +17,7 @@
 
 Сохранённые переменные: `GladdyXZ`.
 
-## ?????????
+## Скриншоты
 
-![Gladdy ? ?????](screenshots/gladdy-arena.jpg)
+![Gladdy — арена](screenshots/gladdy-arena.jpg)
 
