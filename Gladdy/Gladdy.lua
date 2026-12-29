@@ -853,9 +853,17 @@ function Gladdy:BlizzArenaSetAlpha(alpha)
 
 	local function HideCompactArenaFrame()
 		if not compactFrame or not self.blizzArenaHidden then return end
+		if InCombatLockdown() then
+			-- CompactArenaFrame is an EditMode system: HideBase() is protected in combat.
+			-- Keep it invisible and non-clickable without calling the protected Hide().
+			if compactFrame.SetAlpha then pcall(compactFrame.SetAlpha, compactFrame, 0) end
+			if compactFrame.EnableMouse then pcall(compactFrame.EnableMouse, compactFrame, false) end
+			return
+		end
 		local ok = pcall(compactFrame.Hide, compactFrame)
-		if not ok and compactFrame.SetAlpha then
-			pcall(compactFrame.SetAlpha, compactFrame, 0)
+		if not ok then
+			if compactFrame.SetAlpha then pcall(compactFrame.SetAlpha, compactFrame, 0) end
+			if compactFrame.EnableMouse then pcall(compactFrame.EnableMouse, compactFrame, false) end
 		end
 	end
 
